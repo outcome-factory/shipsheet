@@ -61,7 +61,7 @@ In the product's folder: `node <path to shipsheet>/scripts/setup.mjs [--notes ol
     trial: false     # true: makes the version, the notes and the files and publishes nothing
 ```
 
-Release mode needs only the default token of the repository (`contents: write`). A merge that changes only files in `.shipsheet/not-shipped`, or that brings no new change, makes no release. When the repository has no release yet, the step makes one release for each merged pull request, oldest first, so the feed starts with its own history. This repository uses it from its own checkout (`uses: ./`): the `gate` workflow checks each pull request and `.github/workflows/release.yml` releases each merge; run that workflow by hand with trial on to see a version and notes without publishing.
+Release mode needs only the default token of the repository (`contents: write`). A merge that changes only files in `.shipsheet/not-shipped`, or that brings no new change, makes no release. When the repository has no release yet, the step makes one release for each merged pull request, oldest first, so the feed starts with its own history. Each release holds `notes.json`, `shipsheet.json`, `held.json` and `cursor.json` (the time of the newest merge it covers; the next release counts merges after it). The default token cannot tag every old commit: the release then points at the tip of the default branch and the cursor keeps the order right. This repository uses it from its own checkout (`uses: ./`): the `gate` workflow checks each pull request and `.github/workflows/release.yml` releases each merge; run that workflow by hand with trial on to see a version and notes without publishing.
 
 ## Style
 

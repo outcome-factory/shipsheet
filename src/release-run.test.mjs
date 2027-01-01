@@ -8,17 +8,17 @@ const feat = { number: 2, merged_at: '2027-01-01T09:00:00Z', updated_at: '2027-0
 const dev = { number: 3, merged_at: '2027-01-01T10:00:00Z', updated_at: '2027-01-01T10:00:00Z', merge_commit_sha: 'c3', body: 'Kind: feature\nNo note: developers only\n' };
 
 // A fake GitHub: pull requests, releases with their files, and a log of every call.
-function fake(prs) {
+function fake(prs, refused = []) {
   const releases = new Map(), log = [];
   const commit = { c1: '2027-01-01T08:00:00Z', c2: '2027-01-01T09:00:00Z', c3: '2027-01-01T10:00:00Z' };
   const gh = a => {
     log.push(a.join(' '));
     const [cmd, sub] = a;
-    const flag = n => a[a.indexOf(n) + 1];
+    const flag = n => (a.includes(n) ? a[a.indexOf(n) + 1] : undefined);
     if (cmd === 'api' && /\/pulls\?/.test(sub)) return JSON.stringify(prs);
     if (cmd === 'api' && /\/commits\/v/.test(sub)) {
       const rel = releases.get(sub.split('/commits/')[1]);
-      return JSON.stringify({ sha: rel.target, since: commit[rel.target] });
+      return JSON.stringify({ sha: rel.target, since: commit[rel.target] ?? '2099-01-01T00:00:00Z' });
     }
     if (cmd === 'release' && sub === 'list') return JSON.stringify([...releases.keys()].map(tagName => ({ tagName })));
     if (cmd === 'release' && sub === 'view') {
@@ -27,8 +27,8 @@ function fake(prs) {
       return JSON.stringify({ tagName: a[2], assets: Object.keys(rel.files).map(name => ({ name })) });
     }
     if (cmd === 'release' && sub === 'download') return releases.get(a[2]).files[flag('--pattern')];
-    if (cmd === 'release' && sub === 'create') { releases.set(a[2], { target: flag('--target'), files: {} }); return ''; }
-    if (cmd === 'release' && sub === 'upload') { for (const n of a.slice(3, 6)) releases.get(a[2]).files[n] = files[n]; return ''; }
+    if (cmd === 'release' && sub === 'create') { if (refused.includes(flag('--target'))) throw new Error('HTTP 403: Resource not accessible by integration'); releases.set(a[2], { target: flag('--target'), files: {} }); return ''; }
+    if (cmd === 'release' && sub === 'upload') { for (const n of a.slice(3, a.indexOf('--repo'))) releases.get(a[2]).files[n] = files[n]; return ''; }
     throw new Error(`unexpected gh call: ${a.join(' ')}`);
   };
   const files = {};
@@ -93,4 +93,19 @@ test('planRelease: nothing new gives an empty note list', () => {
 test('ships: docs and tests alone are not shipped', () => {
   assert.equal(ships({ files: ['docs/a.md', 'src/x.test.mjs'], notShipped: ['docs/**', '**/*.test.mjs'] }), false);
   assert.equal(ships({ files: ['src/x.mjs'], notShipped: ['docs/**'] }), true);
+});
+
+test('an old commit the token may not tag: the release still comes, and its cursor keeps the next release right', () => {
+  const f = fake([dev, feat, fix], ['c1', 'c2']);
+  const made = backfill({ repo: 'o/r', gh: f.gh, write: f.write });
+  assert.deepEqual(made, ['0.1.0', '0.2.0', '0.3.0']);
+  assert.equal(f.releases.get('v0.1.0').target, undefined);
+  assert.equal(JSON.parse(f.releases.get('v0.2.0').files['cursor.json']).upto, feat.merged_at);
+  // a later pull request is counted once, after the cursor of the newest release
+  const later = { ...fix, number: 4, merged_at: '2027-01-02T00:00:00Z', updated_at: '2027-01-02T00:00:00Z', merge_commit_sha: 'c4' };
+  const g = fake([later, dev, feat, fix]);
+  g.releases.set('v0.3.0', { target: 'c3', files: { 'cursor.json': JSON.stringify({ upto: dev.merged_at }), 'notes.json': '{"entries":[]}' } });
+  const r = planRelease({ repo: 'o/r', tags: ['v0.3.0'], gh: g.gh });
+  assert.equal(r.changes, 1);
+  assert.equal(r.version, '0.3.1');
 });
