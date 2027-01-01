@@ -1,5 +1,5 @@
 {
- "writtenAt": "2027-01-01T10:17:12.738Z",
+ "writtenAt": "2027-01-01T10:32:31.650Z",
  "lines": {
   "pastNotes": {
    "value": 51,
@@ -317,6 +317,10 @@
    "value": 0,
    "items": [
     {
+     "name": "shipsheet: 0.9.7",
+     "ok": true
+    },
+    {
      "name": "outcome-factory: 0.217.26",
      "ok": true
     },
@@ -350,10 +354,6 @@
     },
     {
      "name": "shipsheet: 0.8.1",
-     "ok": true
-    },
-    {
-     "name": "shipsheet: 0.8.0",
      "ok": true
     }
    ]
