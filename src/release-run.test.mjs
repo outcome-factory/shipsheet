@@ -151,3 +151,73 @@ test('a release with a note holding a listed word fails, publishes nothing and n
   const ok = runRelease({ env: { ...env, SHIPSHEET_PRIVATE_WORDS: 'other' }, gh: f.gh, write: f.write, files: ['src/a.mjs'], log: () => {} });
   assert.equal(ok.made.length, 1);
 });
+
+// A real git repository: a shipped change, then a not-shipped one, after the newest tag.
+import { mkdtempSync, writeFileSync as wf, mkdirSync, appendFileSync, readFileSync as rf } from 'node:fs';
+import { execFileSync as ex } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { writeOutputs } from '../scripts/action.mjs';
+
+function repoWithTag() {
+  const dir = mkdtempSync(join(tmpdir(), 'ship-'));
+  const git = (...a) => ex('git', a, { cwd: dir, encoding: 'utf8' }).trim();
+  git('init', '-q'); git('config', 'user.email', 'a@b.invalid'); git('config', 'user.name', 'T');
+  const commit = (file, text) => { mkdirSync(join(dir, file, '..'), { recursive: true }); wf(join(dir, file), text); git('add', '-A'); git('-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', file); return git('rev-parse', 'HEAD'); };
+  const c1 = commit('src/a.mjs', '1');
+  git('tag', 'v0.1.0');
+  commit('policy.json', '2');
+  const c3 = commit('docs/b.md', '3');
+  return { dir, c1, c3, git };
+}
+
+test('trial and real give the same release answer; a shipped change earlier since the tag counts', () => {
+  const { dir, c3 } = repoWithTag();
+  const here = process.cwd();
+  process.chdir(dir);
+  try {
+    for (const trial of ['true', 'false']) {
+      const g = fake([fix]);
+      g.releases.set('v0.1.0', { target: 'c1', files: {} });
+      const newer = { ...feat, merged_at: '2027-01-03T00:00:00Z', updated_at: '2027-01-03T00:00:00Z' };
+      const h = fake([newer]);
+      h.releases.set('v0.1.0', { target: 'c1', files: {} });
+      const out = runRelease({ env: { INPUT_REPO: 'o/r', INPUT_TARGET: c3, INPUT_TRIAL: trial }, gh: h.gh, write: h.write, log: () => {} });
+      assert.equal(out.release, true, `trial=${trial}`);
+      assert.equal(out.version, '0.2.0');
+    }
+  } finally { process.chdir(here); }
+});
+
+test('no shipped change since the tag: trial and real both say false', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ship-'));
+  const git = (...a) => ex('git', a, { cwd: dir, encoding: 'utf8' }).trim();
+  git('init', '-q'); git('config', 'user.email', 'a@b.invalid'); git('config', 'user.name', 'T');
+  wf(join(dir, 'a.mjs'), '1'); git('add', '-A'); git('-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', 'one'); git('tag', 'v0.1.0');
+  mkdirSync(join(dir, 'docs')); wf(join(dir, 'docs/x.md'), '2'); mkdirSync(join(dir, '.shipsheet')); wf(join(dir, '.shipsheet/not-shipped'), 'docs/**\n.shipsheet/**\n');
+  git('add', '-A'); git('-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', 'two');
+  const target = git('rev-parse', 'HEAD');
+  const here = process.cwd();
+  process.chdir(dir);
+  try {
+    const answers = ['true', 'false'].map(trial => {
+      const f = fake([{ ...feat, merged_at: '2027-01-03T00:00:00Z', updated_at: '2027-01-03T00:00:00Z' }]);
+      f.releases.set('v0.1.0', { target: 'c1', files: {} });
+      const o = runRelease({ env: { INPUT_REPO: 'o/r', INPUT_TARGET: target, INPUT_TRIAL: trial }, gh: f.gh, write: f.write, log: () => {} });
+      return [o.release, o.version];
+    });
+    assert.deepEqual(answers, [[false, ''], [false, '']]);
+  } finally { process.chdir(here); }
+});
+
+test('the outputs release and version are written for the trial case, and action.yml declares them', () => {
+  const f = fake([fix, feat]);
+  f.releases.set('v0.3.1', { target: 'c1', files: {} });
+  const out = runRelease({ env: { INPUT_REPO: 'o/r', INPUT_TRIAL: 'true' }, gh: f.gh, write: f.write, log: () => {} });
+  const path = join(mkdtempSync(join(tmpdir(), 'out-')), 'gh-output');
+  writeOutputs(out, path);
+  assert.equal(rf(path, 'utf8'), 'release=true\nversion=0.4.0\n');
+  const yml = rf(new URL('../action.yml', import.meta.url), 'utf8');
+  assert.match(yml, /^outputs:\n  release:/m);
+  assert.match(yml, /\n  version:\n/);
+});
