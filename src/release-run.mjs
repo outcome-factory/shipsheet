@@ -1,5 +1,6 @@
 // The release step: pick the version, write the text and the feeds, and (unless it is a trial) publish the release.
 // No import from the engine. `gh(args) -> text` is given by the caller, so the step runs on a fake in tests.
+import { existsSync, readFileSync } from 'node:fs';
 import { parseDescription } from './change.mjs';
 import { nextVersion, newestTag } from './version.mjs';
 import { buildRelease } from './notes.mjs';
@@ -35,9 +36,11 @@ export const releasedTags = (repo, gh) => JSON.parse(gh(['release', 'list', '--r
 
 // Plans one release: the version, the text, the feeds. Reads GitHub, writes nothing.
 // upto: only pull requests merged up to this time (ISO) count; date: the day on the notes.
-export function planRelease({ repo, also = [], tags, done = [], cancelled = [], upto = null, date, gh }) {
+// seed: the old notes the setup command saved (.shipsheet/feed.json); the feed of the first release starts from them.
+export const readSeed = (path = '.shipsheet/feed.json') => (existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null);
+export function planRelease({ repo, also = [], tags, done = [], cancelled = [], upto = null, date, gh, seed = readSeed() }) {
   const tag = newestTag(tags);
-  let feed = null, held = [], since = '', tagSha = null;
+  let feed = tag ? null : seed, held = [], since = '', tagSha = null;
   if (tag) {
     const c = JSON.parse(gh(['api', `repos/${repo}/commits/v${tag}`, '--jq', '{sha: .sha, since: .commit.committer.date}']));
     tagSha = c.sha; since = c.since;

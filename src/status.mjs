@@ -5,6 +5,7 @@
 // part fails is published with value 0, no items and the reason in `error`.
 import { readFileSync } from 'node:fs';
 import { replay } from './replay.mjs';
+import { setupCases } from './setup.mjs';
 import { styleTests } from './styletests.mjs';
 
 export const PAST_NOTES = new URL('./fixtures/past-notes.json', import.meta.url);
@@ -14,7 +15,12 @@ export function pastNotes(inputs = JSON.parse(readFileSync(PAST_NOTES, 'utf8')).
   return { value: items.filter(i => i.ok).length, items };
 }
 
-export const LINES = { pastNotes: () => pastNotes(), styleTests: () => styleTests() };
+// setupTests: the four cases of the one-command setup, run as tests; value is how many passed.
+export function setupTests(items = setupCases()) {
+  return { value: items.filter(i => i.ok).length, items };
+}
+
+export const LINES = { pastNotes: () => pastNotes(), styleTests: () => styleTests(), setupTests: () => setupTests() };
 
 // existing: the parsed status.json already published (or null). Returns the new file content.
 export function buildStatus(existing, now = new Date(), lines = LINES) {

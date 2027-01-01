@@ -14,13 +14,17 @@ Free text for developers.
 
 Fields: `kind` (`feature` or `fix`), `title`, `sentence`, `picture` (an .svg), or `no-note: <why>` for a feature only a developer feels. `src/change.mjs` reads it (`parseChangeFile`) and also the old pull request lines `Kind:`, `Title:`, `Note:`, `Picture:`, `No note:` (`parseDescription`), giving the same record. A missing or unknown field is refused with its name.
 
+## Add it to a product
+
+In the product's folder: `node <path to shipsheet>/scripts/setup.mjs [--notes old-notes.json]`. It writes `.shipsheet/settings.json` (writing `default`, pictures `default`), `.github/workflows/shipsheet.yml` (a check job on pull requests and a release step on main, both `uses: outcome-factory/shipsheet@<the commit the command runs from>` with `mode` and `trial`) and one pointer line in `AGENTS.md` (or `CLAUDE.md` when that is the file there). It asks nothing, keeps every file that is there, says what it wrote, and a second run changes nothing. A private repository is refused with one sentence. `--notes` is a list of old notes that fills `.shipsheet/feed.json`, which the first release starts its feed from.
+
 ## Release
 
 `scripts/release.mjs --repo <owner/name> [--also <owner/name>] [--done ids] [--cancelled ids] [--upload] [tags]` picks the version (`src/version.mjs`: a feature raises the middle number, a fix the last), writes `release-notes.md`, the feed `notes.json`, `shipsheet.json` (`{ version, notes: [{ title, sentence, kind, from }] }`, an empty list when nothing is new) and `held.json`, and with `--upload` makes the release `v<version>` at `--target` (when it does not exist) and adds them to it. `--trial` makes the version, the notes and the files and publishes nothing. The logic is in `src/release-run.mjs`. `--also` reads a second repository's merged pull requests; a note whose `Outcome:` line names an outcome not in `--done` is held until it is done.
 
 ## Status
 
-`.github/workflows/status.yml` runs on each merge to main and once a day. It runs `scripts/status.mjs` and writes `status.json` on the branch `status`: `{ writtenAt, lines: { <name>: { value, items: [{ name, ok }] } } }`. A line whose part fails has `value` 0, no items and an `error`. The job keeps every line it does not own. Add a line by adding a function to `LINES` in `src/status.mjs`. `pastNotes` replays the 51 notes saved in `src/fixtures/past-notes.json`; `value` is how many came out equal.
+`.github/workflows/status.yml` runs on each merge to main and once a day. It runs `scripts/status.mjs` and writes `status.json` on the branch `status`: `{ writtenAt, lines: { <name>: { value, items: [{ name, ok }] } } }`. A line whose part fails has `value` 0, no items and an `error`. The job keeps every line it does not own. Add a line by adding a function to `LINES` in `src/status.mjs`. `setupTests` runs the four cases of the setup command (first change, files kept, second run, private refused); `value` is how many passed. `pastNotes` replays the 51 notes saved in `src/fixtures/past-notes.json`; `value` is how many came out equal.
 
 ## Checking a change
 
