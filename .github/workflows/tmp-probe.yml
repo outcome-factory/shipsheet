@@ -7,9 +7,6 @@ jobs:
     steps:
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          for c in 93c77333acd2e96ca0baf2690e42fbaa22ad3675 5af66c86279cefb224c74ee65f4aee29f1163626; do
-            echo "== $c"
-            gh api -X POST repos/$GITHUB_REPOSITORY/git/refs -f ref=refs/tags/probe-x -f sha=$c >/dev/null && echo refok && gh release create probe-x --repo "$GITHUB_REPOSITORY" --title probe --notes x && echo relok
-            gh release delete probe-x --repo "$GITHUB_REPOSITORY" --cleanup-tag -y || true
-            gh api -X DELETE repos/$GITHUB_REPOSITORY/git/refs/tags/probe-x || true
+          for c in 0be2687ef0a50cbbe09aab75d3f6f223d708b3e4 181b3d661c377f3ec4b21f4425eb4934be2052c6 3dbeb85700d12a3e94113cd7b3d32a52920b7ad0 9b6d5eb6df191245e0eb2e6db2b258cb8b28b2a9 bfa894bd7bbbb3ff567470e936a099aa96d57a8e 5af66c86279cefb224c74ee65f4aee29f1163626 4e2a30b4607ed0da03cde465c242959d8d6eed46 93c77333acd2e96ca0baf2690e42fbaa22ad3675 60d34b459d273dd744b8f2e708796701f240a1c0; do
+            if gh api -X POST repos/$GITHUB_REPOSITORY/git/refs -f ref=refs/tags/probe-x -f sha=$c >/dev/null 2>&1; then echo "RESULT ${c:0:7} ok"; gh api -X DELETE repos/$GITHUB_REPOSITORY/git/refs/tags/probe-x; else echo "RESULT ${c:0:7} refused"; fi
           done
