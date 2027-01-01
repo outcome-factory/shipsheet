@@ -57,7 +57,7 @@ svg.note {
 <rect class="pane" x="432" y="96" width="176" height="192" rx="12"/>
 <text class="t-strong" x="452" y="134">Notes feed</text>
 <rect class="accent" x="452" y="150" width="112" height="32" rx="8"/>
-<text class="t-body accent-text t-mid" style="fill:#0D1117" x="508" y="173">New</text>
+<text class="t-body accent-text t-mid" style="fill:#0D1117;font-weight:700" x="508" y="173">New</text>
 <g transform="translate(452 206)"><rect class="bar" width="100" height="10"/><rect class="bar-dim" y="18" width="136" height="10"/></g>
 <g transform="translate(452 246)"><rect class="bar" width="100" height="10"/><rect class="bar-dim" y="18" width="136" height="10"/></g>
 </svg>
