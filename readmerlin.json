@@ -1,0 +1,8 @@
+{
+  "worksWith": ["Cursor"],
+  "rules": { "shape/hero-visual": "off" },
+  "compare": {
+    "repos": ["googleapis/release-please", "changesets/changesets", "semantic-release/semantic-release"],
+    "rows": ["Input", "Pictures", "Installation"]
+  }
+}
