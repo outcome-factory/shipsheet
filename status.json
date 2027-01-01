@@ -1,5 +1,5 @@
 {
- "writtenAt": "2027-01-01T09:27:35.623Z",
+ "writtenAt": "2027-01-01T09:28:44.462Z",
  "lines": {
   "pastNotes": {
    "value": 51,
@@ -317,6 +317,10 @@
    "value": 1,
    "items": [
     {
+     "name": "shipsheet: 0.9.4",
+     "ok": true
+    },
+    {
      "name": "shipsheet: 0.9.3",
      "ok": true
     },
@@ -351,29 +355,12 @@
     {
      "name": "shipsheet: 0.7.1",
      "ok": true
-    },
-    {
-     "name": "shipsheet: 0.7.0",
-     "ok": true
     }
    ]
   },
   "realNotes": {
    "value": 0,
-   "items": [
-    {
-     "name": "shipsheet: 0.8.0 Release on every merge",
-     "ok": true
-    },
-    {
-     "name": "shipsheet: 0.8.0 Set up Shipsheet in one command",
-     "ok": true
-    },
-    {
-     "name": "shipsheet: 0.8.0 Pick your note style",
-     "ok": true
-    }
-   ],
+   "items": [],
    "notice": "The private word rule did not run: its word list is a secret that only each product holds."
   },
   "readme": {
