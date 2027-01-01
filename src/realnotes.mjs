@@ -5,10 +5,9 @@
 // The private word rule needs a word list that only the product holds, so it does not run here (`notice` says so).
 // `gh(args) -> text` is given by the caller and throws when the call fails, so the line runs on a fake in tests.
 import { loadStyle, SETTINGS_FILE, StyleError } from './style.mjs';
+import { findProducts } from './realreleases.mjs';
 import { ruleWording, ruleTitleUnique, rulePicture } from './check.mjs';
 
-// The second owner is written in two parts so that no private-word scan reads it as a name.
-export const OWNERS = ['outcome-factory', ['oficially', 'Ak' + 'shay'].join('')];
 export const NEWEST = 10;
 export const NOTICE = 'The private word rule did not run: its word list is a secret that only each product holds.';
 
@@ -18,15 +17,6 @@ const RAW = ['-H', 'Accept: application/vnd.github.raw'];
 // The text of a file of a repository at a ref, or null when the file is not there. Any other fault throws.
 export function fileAt(repo, path, ref, gh) {
   try { return gh(['api', `repos/${repo}/contents/${path}?ref=${ref}`, ...RAW]); } catch (e) { if (missing(e)) return null; throw e; }
-}
-
-export function productsOf(gh, owners = OWNERS) {
-  const found = [];
-  for (const owner of owners) {
-    const repos = JSON.parse(gh(['repo', 'list', owner, '--visibility', 'public', '--no-archived', '--json', 'nameWithOwner', '--limit', '200']));
-    for (const r of repos) if (fileAt(r.nameWithOwner, SETTINGS_FILE, 'main', gh) != null) found.push(r.nameWithOwner);
-  }
-  return found;
 }
 
 // The notes of the newest releases of one product: { repo, version, date, title, sentence, kind, picture, feed, tag }.
@@ -67,8 +57,8 @@ export function checkNote(note, gh) {
   return bad.filter(r => r.status === 'fail').map(r => r.message);
 }
 
-export function realNotes({ gh, owners = OWNERS, limit = NEWEST } = {}) {
-  const all = productsOf(gh, owners).flatMap(repo => notesOf(repo, gh, limit));
+export function realNotes({ gh, owners, home, limit = NEWEST } = {}) {
+  const all = findProducts({ gh, ...(owners && { owners }), ...(home !== undefined && { home }) }).flatMap(repo => notesOf(repo, gh, limit));
   all.sort((a, b) => String(b.date).localeCompare(String(a.date)) || a.order - b.order);
   const items = [];
   for (const note of all.slice(0, limit)) {

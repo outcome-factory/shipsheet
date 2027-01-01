@@ -11,7 +11,7 @@ function fake(repos) {
   return a => {
     if (a[0] === 'repo') return JSON.stringify(Object.keys(repos).filter(r => r.startsWith(`${a[2]}/`)).map(nameWithOwner => ({ nameWithOwner })));
     if (a[0] === 'api') {
-      const file = /contents\/(.+)\?ref=/.exec(a[1])[1];
+      const file = /contents\/([^?]+)/.exec(a[1])[1];
       const r = repos[/^repos\/([^/]+\/[^/]+)\//.exec(a[1])[1]];
       if (file === '.shipsheet/settings.json') { if (r.settings == null) throw notFound(); return r.settings; }
       if (r.files?.[file] == null) throw notFound();
@@ -35,7 +35,7 @@ const OWN = ['outcome-factory'];
 
 test('realNotes: one named item for each note read, and a clean note is ok', () => {
   const gh = fake({ 'outcome-factory/alpha': product(), 'outcome-factory/plain': { settings: null, releases: [] } });
-  const r = realNotes({ gh, owners: OWN });
+  const r = realNotes({ gh, owners: OWN, home: null });
   assert.deepEqual(r.items, [{ name: 'alpha: 1.0.0 Export a board', ok: true }]);
   assert.equal(r.value, 0);
   assert.equal(r.notice, NOTICE);
@@ -50,7 +50,7 @@ test('realNotes: keeps the newest 10 across products', () => {
     'outcome-factory/a': product({ releases: Array.from({ length: 8 }, (_, i) => rel(1, i)) }),
     'other-owner/b': product({ releases: Array.from({ length: 6 }, (_, i) => rel(2, i)) }),
   });
-  const r = realNotes({ gh, owners: ['outcome-factory', 'other-owner'] });
+  const r = realNotes({ gh, owners: ['outcome-factory', 'other-owner'], home: null });
   assert.equal(r.items.length, 10);
   assert.match(r.items[0].name, /^b: 2\.5\.0/);
   assert.equal(r.items.filter(i => i.name.startsWith('b:')).length, 6);
@@ -59,34 +59,34 @@ test('realNotes: keeps the newest 10 across products', () => {
 test('realNotes: a repeated title shows as 1', () => {
   const p = product();
   p.releases[0].ship.version = '1.1.0'; p.releases[0].feed = [entry('1.1.0'), entry('1.0.0')];
-  const r = realNotes({ gh: fake({ 'outcome-factory/alpha': p }), owners: OWN });
+  const r = realNotes({ gh: fake({ 'outcome-factory/alpha': p }), owners: OWN, home: null });
   assert.equal(r.value, 1);
   assert.equal(r.items[0].ok, false);
   assert.match(r.items[0].name, /^alpha: 1\.1\.0 Export a board - Rule title-unique/);
 });
 
 test('realNotes: an unreadable picture shows as 1', () => {
-  const r = realNotes({ gh: fake({ 'outcome-factory/alpha': product({ files: { '.github/notes/a.svg': 'not a picture' } }) }), owners: OWN });
+  const r = realNotes({ gh: fake({ 'outcome-factory/alpha': product({ files: { '.github/notes/a.svg': 'not a picture' } }) }), owners: OWN, home: null });
   assert.equal(r.value, 1);
   assert.match(r.items[0].name, /Rule picture/);
 });
 
 test('realNotes: with pictures off, a note without a picture is no fault', () => {
   const bare = settings => { const p = product({ settings }); p.releases[0].feed = [entry('1.0.0', { picture: undefined })]; return p; };
-  assert.equal(realNotes({ gh: fake({ 'outcome-factory/alpha': bare('{"pictures":"off"}') }), owners: OWN }).value, 0);
-  assert.equal(realNotes({ gh: fake({ 'outcome-factory/alpha': bare('{}') }), owners: OWN }).value, 1);
+  assert.equal(realNotes({ gh: fake({ 'outcome-factory/alpha': bare('{"pictures":"off"}') }), owners: OWN, home: null }).value, 0);
+  assert.equal(realNotes({ gh: fake({ 'outcome-factory/alpha': bare('{}') }), owners: OWN, home: null }).value, 1);
 });
 
 test('realNotes: a note that could not be read is left out, never marked ok', () => {
   const inner = fake({ 'outcome-factory/alpha': product() });
   const gh = a => { if (a[0] === 'api' && a[1].includes('a.svg')) throw new Error('network down'); return inner(a); };
-  const r = realNotes({ gh, owners: OWN });
+  const r = realNotes({ gh, owners: OWN, home: null });
   assert.deepEqual(r.items, []);
   assert.equal(r.value, 0);
 });
 
 test('status: the job adds realNotes and keeps every other line', () => {
-  const lines = { realNotes: () => realNotes({ gh: fake({ 'outcome-factory/alpha': product() }), owners: OWN }) };
+  const lines = { realNotes: () => realNotes({ gh: fake({ 'outcome-factory/alpha': product() }), owners: OWN, home: null }) };
   const out = buildStatus({ lines: { pastNotes: { value: 51, items: [] } } }, new Date(0), lines);
   assert.equal(out.lines.pastNotes.value, 51);
   assert.equal(out.lines.realNotes.items.length, 1);
