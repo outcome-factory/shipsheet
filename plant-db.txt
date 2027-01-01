@@ -1,0 +1,1 @@
+url = "postgres://demo_user:Qx7mPz2LkR9vTb4N@db.example.test:5432/demo"
