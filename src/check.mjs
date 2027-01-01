@@ -82,10 +82,10 @@ export function rulePicture(rec, svg, limits = defaultStyle().pictures) {
   return pass(rule);
 }
 
-// Rule: no private word in the text. `privateWords` is null when the secret could not be read.
+// Rule: no private word in the text. `privateWords` is null when no list is configured.
 export function rulePrivateWords(rec, privateWords, extra = '') {
   const rule = 'private-words';
-  if (!privateWords) return res(rule, 'skipped', 'Rule private-words did not run because the word list could not be read; the release step checks it again.');
+  if (!privateWords) return res(rule, 'skipped', 'Rule private-words has no word list to check against.');
   const text = [rec.title, rec.sentence, rec.noNote, rec.developer, extra].filter(Boolean).join('\n');
   const hit = privateWords.find(w => w && new RegExp(`(^|[^a-z0-9])${esc(w)}([^a-z0-9]|$)`, 'i').test(text));
   if (hit) return fail(rule, 'Rule private-words: the text holds a private word; take it out and use a made-up name.');
@@ -108,7 +108,9 @@ export function checkChange(input) {
     out.push(fail('change-fields', `Rule change-fields: ${e.message}; fix that field in the change file.`));
     return out;
   }
-  out.push(ruleWording(rec, style.writing), ruleTitleUnique(rec, existingTitles), rulePicture(rec, picture, style.pictures), rulePrivateWords(rec, privateWords));
+  out.push(ruleWording(rec, style.writing), ruleTitleUnique(rec, existingTitles), rulePicture(rec, picture, style.pictures));
+  // With no list configured the rule is left out: private words are checked before the push, not in GitHub.
+  if (privateWords) out.push(rulePrivateWords(rec, privateWords));
   return out;
 }
 

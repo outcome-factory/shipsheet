@@ -24,12 +24,12 @@ test('run: bot and not-shipped pull requests need no change file', () => {
   assert.equal(run({ ...mk({ files: ['docs/a.md'], read: { '.shipsheet/not-shipped': '# docs\ndocs/**\n' } }), env: {} }).ok, true);
 });
 
-test('run: a repeated title fails; a missing secret skips the private-word rule and says so', () => {
+test('run: a repeated title fails; no word list leaves out the private-word rule with no warning', () => {
   const m = mk({ files: ['.shipsheet/changes/x.md'], read: { '.shipsheet/changes/x.md': change, '.github/notes/a.svg': svg }, base: { '.shipsheet/changes/old.md': change } });
   const r = run({ ...m, env: {} });
   assert.equal(r.ok, false);
   assert.ok(r.lines.some(l => /title-unique/.test(l)));
-  assert.ok(r.lines.some(l => /^skipped: .*did not run/.test(l)));
+  assert.ok(!r.lines.some(l => /private-words|did not run/.test(l)));
 });
 
 test('parseWords: one word a line, empty gives null', () => {

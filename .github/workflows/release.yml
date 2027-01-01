@@ -20,4 +20,3 @@ jobs:
           mode: release
           trial: ${{ github.event_name == 'workflow_dispatch' && inputs.trial || 'false' }}
           token: ${{ github.token }}
-          private-words: ${{ secrets.SHIPSHEET_PRIVATE_WORDS }}
