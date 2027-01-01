@@ -1,5 +1,5 @@
 {
- "writtenAt": "2027-01-01T08:12:09.905Z",
+ "writtenAt": "2027-01-01T08:15:05.367Z",
  "lines": {
   "pastNotes": {
    "value": 51,
@@ -206,6 +206,35 @@
     },
     {
      "name": "0.9.0 Stop work at an outcome",
+     "ok": true
+    }
+   ]
+  },
+  "styleTests": {
+   "value": 6,
+   "items": [
+    {
+     "name": "writing default, pictures default",
+     "ok": true
+    },
+    {
+     "name": "writing default, pictures own",
+     "ok": true
+    },
+    {
+     "name": "writing default, pictures off",
+     "ok": true
+    },
+    {
+     "name": "writing own, pictures default",
+     "ok": true
+    },
+    {
+     "name": "writing own, pictures own",
+     "ok": true
+    },
+    {
+     "name": "writing own, pictures off",
      "ok": true
     }
    ]
