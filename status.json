@@ -1,5 +1,5 @@
 {
- "writtenAt": "2027-01-01T21:10:02.863Z",
+ "writtenAt": "2027-01-01T21:13:17.089Z",
  "lines": {
   "pastNotes": {
    "value": 51,
@@ -314,23 +314,23 @@
    ]
   },
   "realReleases": {
-   "value": 2,
+   "value": 0,
    "items": [
+    {
+     "name": "outcome-factory: 0.218.0",
+     "ok": true
+    },
     {
      "name": "shipsheet: 0.10.1",
      "ok": true
     },
     {
-     "name": "outcome-factory: 0.218.1 - a note is missing from the release: Every line gets its proof",
-     "ok": false
+     "name": "outcome-factory: 0.218.1",
+     "ok": true
     },
     {
      "name": "shipsheet: 0.10.0",
      "ok": true
-    },
-    {
-     "name": "outcome-factory: 0.218.0 - a picture does not open: https://raw.githubusercontent.com/oficiallyAkshay/outcome-factory/v0.218.0/.github/notes/every-line-has-proof.svg",
-     "ok": false
     },
     {
      "name": "outcome-factory: 0.217.38",
@@ -359,11 +359,11 @@
    ]
   },
   "realNotes": {
-   "value": 0,
+   "value": 1,
    "items": [
     {
-     "name": "outcome-factory: 0.218.0 Every line gets its proof",
-     "ok": true
+     "name": "outcome-factory: 0.218.0 Every line gets its proof - The note could not be checked: Command failed: gh api repos/oficiallyAkshay/outcome-factory/contents/https://github.com/oficiallyAkshay/outcome-factory/releases/download/v0.218.0/every-line-has-proof.svg?ref=v0.218.0 -H Accept: application/vnd.github.raw",
+     "ok": false
     },
     {
      "name": "shipsheet: 0.8.0 Release on every merge",
