@@ -8,13 +8,16 @@ Back to the [README](../../README.md).
 { writtenAt, lines: { <name>: { value, items: [{ name, ok }] } } }
 ```
 
-A line whose part fails has `value` 0, no items and an `error`. The job keeps every line it does not own. Add a line by adding a function to `LINES` in `src/status.mjs`.
+The release workflow calls the status workflow as its last job, because a release made with the default token starts no other job. A line whose part fails has `value` 0, no items and an `error`. The job keeps every line it does not own. Add a line by adding a function to `LINES` in `src/status.mjs`.
 
 | Line | Items | Value |
 |---|---|---|
 | `pastNotes` | Each of the 51 notes saved in `src/fixtures/past-notes.json`, replayed | How many came out equal |
 | `setupTests` | The four cases of the setup command: first change, files kept, second run, private refused | How many passed |
 | `styleTests` | Each of the 6 mixes of writing (`default`, `own`) and pictures (`default`, `own`, `off`) | How many passed the check and came out as a note in a release |
+| `drills` | 12 planted bad notes, each breaking one rule, and one good note that must pass | How many bad notes got through. When the good note is refused, the line has no `value`, no items and an `error`, and the job fails after it publishes |
+| `realReleases` | Each of the newest 10 releases that hold `shipsheet.json`, across the products of the owners named in the repository variable `SHIPSHEET_OWNERS` that hold `.shipsheet/settings.json`, and this one. An item is `<product>: <version>` | How many are wrong: the version does not fit its notes, a change file added since the release before is not in its notes, or a picture does not open. A release that could not be read is left out and named in `error` |
+| `realNotes` | Each of the newest 10 notes of those releases, checked with the newest rules and the settings of its own product. An item is `<product>: <version> <title>` | How many notes break a rule. The private word rule does not run there, since its word list is a secret only the product holds |
 | `readme` | Each Readmerlin check that ran on the README, AGENTS.md, CONTRIBUTING and every docs page | How many failed |
 
 ## The readme line
