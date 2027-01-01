@@ -1,0 +1,214 @@
+{
+ "writtenAt": "2027-01-01T08:11:48.605Z",
+ "lines": {
+  "pastNotes": {
+   "value": 51,
+   "items": [
+    {
+     "name": "0.213.0 Read a proof chart at rest",
+     "ok": true
+    },
+    {
+     "name": "0.205.0 Set up npm publishing",
+     "ok": true
+    },
+    {
+     "name": "0.203.0 Place a waiting run again",
+     "ok": true
+    },
+    {
+     "name": "0.196.0 Chat from the proof card",
+     "ok": true
+    },
+    {
+     "name": "0.191.0 Ask before you answer",
+     "ok": true
+    },
+    {
+     "name": "0.182.0 Set each slot count",
+     "ok": true
+    },
+    {
+     "name": "0.177.0 Add notes to a stream",
+     "ok": true
+    },
+    {
+     "name": "0.173.0 See who holds a step",
+     "ok": true
+    },
+    {
+     "name": "0.168.0 Edit a proof with a preview",
+     "ok": true
+    },
+    {
+     "name": "0.164.0 See the answer for each step",
+     "ok": true
+    },
+    {
+     "name": "0.160.0 Chat about a question",
+     "ok": true
+    },
+    {
+     "name": "0.153.0 Retry a refused call",
+     "ok": true
+    },
+    {
+     "name": "0.142.0 Preview a site from a question",
+     "ok": true
+    },
+    {
+     "name": "0.140.0 Run tickets in Docker containers",
+     "ok": true
+    },
+    {
+     "name": "0.116.0 Start a site preview",
+     "ok": true
+    },
+    {
+     "name": "0.104.0 See what a ticket waits for",
+     "ok": true
+    },
+    {
+     "name": "0.86.0 See the work still to come",
+     "ok": true
+    },
+    {
+     "name": "0.77.0 Limit your Railway cells",
+     "ok": true
+    },
+    {
+     "name": "0.73.0 Check a proof now",
+     "ok": true
+    },
+    {
+     "name": "0.71.0 Set cells per machine",
+     "ok": true
+    },
+    {
+     "name": "0.65.0 Use GitHub issues as tickets",
+     "ok": true
+    },
+    {
+     "name": "0.64.0 Reorder work streams on Home",
+     "ok": true
+    },
+    {
+     "name": "0.61.0 Edit a proof on its card",
+     "ok": true
+    },
+    {
+     "name": "0.61.0 See each line's proof",
+     "ok": true
+    },
+    {
+     "name": "0.60.0 See what a stream holds up",
+     "ok": true
+    },
+    {
+     "name": "0.59.0 Always update automatically",
+     "ok": true
+    },
+    {
+     "name": "0.54.0 See each stream's load",
+     "ok": true
+    },
+    {
+     "name": "0.53.0 Zoom the whole app",
+     "ok": true
+    },
+    {
+     "name": "0.45.0 Dictate with Whisper on your Mac",
+     "ok": true
+    },
+    {
+     "name": "0.44.0 Set slots on the graph",
+     "ok": true
+    },
+    {
+     "name": "0.43.0 Send voice notes",
+     "ok": true
+    },
+    {
+     "name": "0.42.0 Dictate your answers and goals",
+     "ok": true
+    },
+    {
+     "name": "0.41.0 Add files to your answers",
+     "ok": true
+    },
+    {
+     "name": "0.38.0 See which lines need proof",
+     "ok": true
+    },
+    {
+     "name": "0.32.0 Pick a text size",
+     "ok": true
+    },
+    {
+     "name": "0.32.0 Undo changes on the graph",
+     "ok": true
+    },
+    {
+     "name": "0.32.0 Frame cards on the graph",
+     "ok": true
+    },
+    {
+     "name": "0.31.0 Add a note to a card",
+     "ok": true
+    },
+    {
+     "name": "0.29.0 Select several graph cards",
+     "ok": true
+    },
+    {
+     "name": "0.27.0 See when heat slows work",
+     "ok": true
+    },
+    {
+     "name": "0.25.0 See what usage sharing sends",
+     "ok": true
+    },
+    {
+     "name": "0.24.0 See why a line waits",
+     "ok": true
+    },
+    {
+     "name": "0.24.0 Send a fault report",
+     "ok": true
+    },
+    {
+     "name": "0.22.0 Follow an update in one window",
+     "ok": true
+    },
+    {
+     "name": "0.21.0 Move and reorder cards",
+     "ok": true
+    },
+    {
+     "name": "0.18.0 Read an outcome's done report",
+     "ok": true
+    },
+    {
+     "name": "0.18.0 Ask about any outcome",
+     "ok": true
+    },
+    {
+     "name": "0.15.0 Map your tracker's statuses",
+     "ok": true
+    },
+    {
+     "name": "0.13.0 Use Jira as your board",
+     "ok": true
+    },
+    {
+     "name": "0.12.0 Run GitHub issues as tickets",
+     "ok": true
+    },
+    {
+     "name": "0.9.0 Stop work at an outcome",
+     "ok": true
+    }
+   ]
+  }
+ }
+}
