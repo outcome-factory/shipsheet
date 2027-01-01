@@ -40,7 +40,7 @@ svg.note {
 </style>
 <defs>
 <pattern id="ledger" width="640" height="32" patternUnits="userSpaceOnUse"><line class="ledger-line" x1="0" y1="31.5" x2="640" y2="31.5"/></pattern>
-<g id="sheet-shape"><path class="sheet" d="M12 1 H183 L223 41 V276 A11 11 0 0 1 212 287 H12 A11 11 0 0 1 1 276 V12 A11 11 0 0 1 12 1 Z"/><path class="fold" d="M183 1 V29 A12 12 0 0 0 195 41 H223 Z"/></g>
+<g id="sheet-shape"><path class="sheet" fill="#18191b" stroke="#34343A" stroke-width="2" d="M12 1 H183 L223 41 V276 A11 11 0 0 1 212 287 H12 A11 11 0 0 1 1 276 V12 A11 11 0 0 1 12 1 Z"/><path class="fold" fill="#34343A" stroke="#34343A" stroke-width="2" stroke-linejoin="round" d="M183 1 V29 A12 12 0 0 0 195 41 H223 Z"/></g>
 <marker id="head" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M2 2 L10 6 L2 10" fill="none" stroke="#34343A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></marker>
 </defs>
 <rect class="ground" width="640" height="384"/>
