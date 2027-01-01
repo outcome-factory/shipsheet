@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { replay } from './replay.mjs';
 import { setupCases } from './setup.mjs';
 import { styleTests } from './styletests.mjs';
+import { drillsLine } from './drills.mjs';
 import { realNotes } from './realnotes.mjs';
 import { execFileSync } from 'node:child_process';
 
@@ -24,7 +25,7 @@ export function setupTests(items = setupCases()) {
 
 const ghCli = a => execFileSync('gh', a, { encoding: 'utf8', maxBuffer: 64 << 20 });
 
-export const LINES = { pastNotes: () => pastNotes(), styleTests: () => styleTests(), setupTests: () => setupTests(), realNotes: () => realNotes({ gh: ghCli }) };
+export const LINES = { pastNotes: () => pastNotes(), styleTests: () => styleTests(), setupTests: () => setupTests(), drills: () => drillsLine(), realNotes: () => realNotes({ gh: ghCli }) };
 
 // existing: the parsed status.json already published (or null). Returns the new file content.
 export function buildStatus(existing, now = new Date(), lines = LINES) {
