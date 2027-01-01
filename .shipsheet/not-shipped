@@ -1,0 +1,6 @@
+# Files the product does not ship: a pull request that changes only these needs no change file.
+.github/**
+docs/**
+*.md
+LICENSE
+**/*.test.mjs
