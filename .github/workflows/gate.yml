@@ -15,10 +15,8 @@ jobs:
         with: { node-version: 22 }
       - uses: oficiallyAkshay/spillproof@b34136d58f3662c257d4f4cd07111aac1a0ac203 # v0.3.20
       - run: test ! -f package.json || npm test --if-present
-      # Checks the change file of a pull request. The private word list is the repository secret SHIPSHEET_PRIVATE_WORDS
-      # (one word a line). A pull request that cannot read it (a fork) gets a notice that the rule did not run.
+      # Checks the change file of a pull request. Private words are checked before the push, not here.
       - if: github.event_name == 'pull_request'
         uses: ./
         with:
           mode: check
-          private-words: ${{ secrets.SHIPSHEET_PRIVATE_WORDS }}

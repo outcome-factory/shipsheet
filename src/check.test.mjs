@@ -44,8 +44,17 @@ test('private-words: bad example fails without showing the word, good passes, no
   const bad = rulePrivateWords({ ...feat, sentence: 'Export the zorblax board.' }, ['zorblax']);
   assert.equal(bad.status, 'fail'); assert.ok(!bad.message.includes('zorblax'));
   assert.equal(rulePrivateWords(feat, ['zorblax']).status, 'pass');
-  const skip = rulePrivateWords(feat, null);
-  assert.equal(skip.status, 'skipped'); assert.match(skip.message, /did not run/); assert.match(skip.message, /release step/);
+  assert.equal(rulePrivateWords(feat, null).status, 'skipped');
+});
+
+test('check mode with no list gives no private-words result; a configured list still refuses and hides the word', () => {
+  const text = '---\nkind: feature\ntitle: Export a board\nsentence: Export a zorblax board as CSV from its menu.\npicture: a.svg\n---\n';
+  const none = checkChange({ changeText: text, files: ['src/a.mjs'], picture: svg(24), privateWords: null });
+  assert.ok(!none.some(r => r.rule === 'private-words'));
+  assert.deepEqual(failed(none), []);
+  const set = checkChange({ changeText: text, files: ['src/a.mjs'], picture: svg(24), privateWords: ['zorblax'] });
+  const f = failed(set).filter(r => r.rule === 'private-words');
+  assert.equal(f.length, 1); assert.ok(!f[0].message.includes('zorblax'));
 });
 
 test('every message is one plain sentence', () => {
@@ -62,5 +71,5 @@ test('checkChange runs all rules on a change file and on old lines', () => {
   assert.deepEqual(failed(bad).map(r => r.rule), ['title-unique']);
   assert.equal(checkChange({ changeText: '---\nkind: nope\n---\n', files: [] }).at(-1).rule, 'change-fields');
   assert.equal(checkChange({ files: ['src/a.mjs'] })[0].status, 'fail');
-  assert.equal(checkChange({ description: 'Kind: fix', files: ['src/a.mjs'] }).length, 5);
+  assert.equal(checkChange({ description: 'Kind: fix', files: ['src/a.mjs'] }).length, 4);
 });
