@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseDescription } from './change.mjs';
 import { nextVersion, newestTag } from './version.mjs';
 import { buildRelease } from './notes.mjs';
-import { shippedFiles } from './check.mjs';
+import { shippedFiles, rulePrivateWords } from './check.mjs';
 
 export const OUTCOME = /^[A-Z][A-Z0-9]*-\d+$/;
 export const ASSETS = ['notes.json', 'shipsheet.json', 'held.json', 'cursor.json'];
@@ -18,7 +18,7 @@ export function outcomeOf(body) {
 export function changeOf(pr, from) {
   let rec;
   try { rec = parseDescription(pr.body); } catch { rec = { kind: 'fix' }; }
-  return { ...rec, from, outcome: rec.kind === 'feature' ? outcomeOf(pr.body) : null, merged: pr.merged_at };
+  return { ...rec, from, number: pr.number, outcome: rec.kind === 'feature' ? outcomeOf(pr.body) : null, merged: pr.merged_at };
 }
 
 // The pull requests merged into a repository after a time (ISO) and up to a time, newest update first, read page by page.
@@ -40,7 +40,13 @@ export const releasedTags = (repo, gh) => JSON.parse(gh(['release', 'list', '--r
 // (The default token cannot tag every old commit, so the tag may sit later than the cursor; the cursor is what counts.)
 // seed: the old notes the setup command saved (.shipsheet/feed.json); the feed of the first release starts from them.
 export const readSeed = (path = '.shipsheet/feed.json') => (existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null);
-export function planRelease({ repo, also = [], tags, done = [], cancelled = [], upto = null, target = null, date, gh, seed = readSeed() }) {
+// privateWords: the word list (array) or null when it could not be read. A change whose text holds a listed word stops the release;
+// the error names the pull request and never the word. It is the same rule as the change check (src/check.mjs).
+export function refusePrivate(changes, privateWords) {
+  const bad = changes.filter(c => rulePrivateWords(c, privateWords).status === 'fail');
+  if (bad.length) throw new Error(`Release stopped: the text of ${bad.map(c => `${c.from}#${c.number}`).join(', ')} holds a private word; take it out and use a made-up name.`);
+}
+export function planRelease({ repo, also = [], tags, done = [], cancelled = [], upto = null, target = null, date, gh, seed = readSeed(), privateWords = null }) {
   const tag = newestTag(tags);
   let feed = tag ? null : seed, held = [], since = '', tagSha = null;
   if (tag) {
@@ -54,6 +60,7 @@ export function planRelease({ repo, also = [], tags, done = [], cancelled = [], 
   }
   const changes = [];
   for (const r of [repo, ...also]) changes.push(...mergedPulls(r, since, gh, r === repo ? tagSha : null, upto).map(p => changeOf(p, r)));
+  refusePrivate(changes, privateWords);
   const version = nextVersion(tags, changes.map(c => c.kind), '0.1.0');
   const states = Object.fromEntries([...done.map(i => [i, 'done']), ...cancelled.map(i => [i, 'cancelled'])]);
   const newest = changes.map(c => c.merged).filter(Boolean).sort().at(-1);
@@ -84,19 +91,19 @@ export function publish({ repo, version, target, gh }) {
 }
 
 // One release. trial: make the version, the notes and the files, and publish nothing. skipEmpty: publish nothing when no change is new.
-export function release({ repo, also, done, cancelled, tags, upto, date, target, trial = false, upload = false, skipEmpty = false, gh, write }) {
-  const r = planRelease({ repo, also, tags: tags ?? releasedTags(repo, gh), done, cancelled, upto, target, date, gh });
+export function release({ repo, also, done, cancelled, tags, upto, date, target, trial = false, upload = false, skipEmpty = false, gh, write, privateWords = null }) {
+  const r = planRelease({ repo, also, tags: tags ?? releasedTags(repo, gh), done, cancelled, upto, target, date, gh, privateWords });
   writeRelease(r, write);
   if (!trial && upload && !(skipEmpty && r.changes === 0)) publish({ repo, version: r.version, target, gh });
   return r;
 }
 
 // The history of a repository with no release yet: one release for each merged pull request, oldest first.
-export function backfill({ repo, also, done, cancelled, gh, write, upto = null }) {
+export function backfill({ repo, also, done, cancelled, gh, write, upto = null, privateWords = null }) {
   const prs = mergedPulls(repo, '', gh, null, upto).sort((a, b) => a.merged_at.localeCompare(b.merged_at));
   const made = [];
   for (const p of prs) {
-    const r = release({ repo, also, done, cancelled, tags: releasedTags(repo, gh), upto: p.merged_at, date: p.merged_at.slice(0, 10), target: p.merge_commit_sha, upload: true, gh, write });
+    const r = release({ repo, also, done, cancelled, tags: releasedTags(repo, gh), upto: p.merged_at, date: p.merged_at.slice(0, 10), target: p.merge_commit_sha, upload: true, gh, write, privateWords });
     made.push(r.version);
   }
   return made;

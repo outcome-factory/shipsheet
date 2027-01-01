@@ -109,3 +109,20 @@ test('an old commit the token may not tag: the release still comes, and its curs
   assert.equal(r.changes, 1);
   assert.equal(r.version, '0.3.1');
 });
+
+test('a release with a note holding a listed word fails, publishes nothing and never prints the word', () => {
+  const word = 'zorblax';
+  const leaky = { ...feat, number: 9, body: `Kind: feature\nTitle: Export a board\nNote: Export a board for ${word} from its menu.\nPicture: .github/notes/a.svg\n` };
+  const f = fake([leaky]);
+  f.releases.set('v0.1.0', { target: 'c1', files: {} });
+  const env = { INPUT_REPO: 'o/r', INPUT_TARGET: 'c2', SHIPSHEET_PRIVATE_WORDS: `other\n${word}\n` };
+  let err;
+  try { runRelease({ env, gh: f.gh, write: f.write, files: ['src/a.mjs'], log: () => {} }); } catch (e) { err = e; }
+  assert.ok(err, 'the release must fail');
+  assert.match(err.message, /o\/r#9/);
+  assert.ok(!err.message.includes(word));
+  assert.deepEqual(f.log.filter(l => /release (create|upload)/.test(l)), []);
+  // the same release passes with no list, and with a list that holds no match
+  const ok = runRelease({ env: { ...env, SHIPSHEET_PRIVATE_WORDS: 'other' }, gh: f.gh, write: f.write, files: ['src/a.mjs'], log: () => {} });
+  assert.equal(ok.made.length, 1);
+});

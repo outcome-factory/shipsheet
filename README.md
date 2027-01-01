@@ -35,14 +35,14 @@ In the product's folder: `node <path to shipsheet>/scripts/setup.mjs [--notes ol
 - `wording`: a feature people see has a title of 2 to 6 words and one active sentence of at most 25 words, with no developer term.
 - `title-unique`: no title repeats one already in the notes feed.
 - `picture`: the picture is a still .svg whose smallest text is at least 10 px at 1440, 1000 and 700 px.
-- `private-words`: no private word is in the text. The caller passes the word list, read from a repository secret and never kept in a file. A message never shows the word. With no list the rule is `skipped` and says it did not run; the release step checks it again.
+- `private-words`: no private word is in the text. The caller passes the word list, read from a repository secret and never kept in a file. A message never shows the word. With no list the rule is `skipped` and says it did not run; the release step checks it again, and stops when a merged note holds a listed word.
 
 ## Running the check in the gate
 
 `src/run.mjs` runs `checkChange` on a pull request in the `gate` workflow (step after the tests). It reads the pull request event, the files changed against the base, the change file and its picture, and the titles already in `.shipsheet/changes/` on the base. A failed rule is an error line with its plain sentence; a skipped rule is a notice.
 
 - Not shipped: `.shipsheet/not-shipped` lists the globs (one a line, `#` for a comment) that need no change file.
-- Private words: the repository secret `SHIPSHEET_PRIVATE_WORDS`, one word a line, given to the step as an environment value. It is never kept in a file and a message never shows a word. A pull request that cannot read it (a fork) skips the rule with a notice; the release step checks it again. Set the secret in the repository settings before relying on the rule.
+- Private words: the repository secret `SHIPSHEET_PRIVATE_WORDS`, one word a line, given to the step as an environment value. It is never kept in a file and a message never shows a word. A pull request that cannot read it (a fork) skips the rule with a notice; the release step checks it again, and stops when a merged note holds a listed word. The release workflow passes it to the action too. Set the secret in the repository settings before relying on the rule.
 
 ## The GitHub step
 

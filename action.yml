@@ -26,7 +26,7 @@ inputs:
     description: 'Outcomes known to be cancelled, comma separated.'
     default: ''
   private-words:
-    description: 'With mode check: the private word list, one word a line, from a repository secret.'
+    description: 'The private word list, one word a line, from a repository secret. Mode check fails a change file that holds a word; mode release stops when a merged change holds one.'
     default: ''
 runs:
   using: composite
