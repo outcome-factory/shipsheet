@@ -1,0 +1,47 @@
+name: Shipsheet
+description: Check the change file of a pull request, or release the merged changes with their notes.
+inputs:
+  mode:
+    description: 'check (a pull request) or release (a merge to the main branch).'
+    required: true
+  trial:
+    description: 'With mode release: make the version, the notes and the files, and publish nothing.'
+    default: 'false'
+  token:
+    description: 'The token that reads pull requests and makes releases; the default token of the repository is enough.'
+    default: ${{ github.token }}
+  repo:
+    description: 'The repository, owner/name.'
+    default: ${{ github.repository }}
+  target:
+    description: 'With mode release: the commit the release points at.'
+    default: ${{ github.sha }}
+  also:
+    description: 'Other repositories, comma separated, whose merged pull requests send notes too.'
+    default: ''
+  done:
+    description: 'Outcomes known to be done, comma separated.'
+    default: ''
+  cancelled:
+    description: 'Outcomes known to be cancelled, comma separated.'
+    default: ''
+  private-words:
+    description: 'With mode check: the private word list, one word a line, from a repository secret.'
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with: { node-version: 22 }
+    - shell: bash
+      run: node "$GITHUB_ACTION_PATH/scripts/action.mjs"
+      env:
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_TRIAL: ${{ inputs.trial }}
+        INPUT_REPO: ${{ inputs.repo }}
+        INPUT_TARGET: ${{ inputs.target }}
+        INPUT_ALSO: ${{ inputs.also }}
+        INPUT_DONE: ${{ inputs.done }}
+        INPUT_CANCELLED: ${{ inputs.cancelled }}
+        GH_TOKEN: ${{ inputs.token }}
+        SHIPSHEET_PRIVATE_WORDS: ${{ inputs.private-words }}

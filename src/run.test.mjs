@@ -37,3 +37,10 @@ test('parseWords: one word a line, empty gives null', () => {
   assert.equal(parseWords(''), null);
   assert.equal(parseWords(undefined), null);
 });
+
+test('run: a change file with an unknown field fails its check with the field named', () => {
+  const bad = '---\nkind: feature\ncolour: red\n---\n';
+  const r = run({ ...mk({ files: ['.shipsheet/changes/x.md'], read: { '.shipsheet/changes/x.md': bad } }), env: {} });
+  assert.equal(r.ok, false);
+  assert.ok(r.lines.some(l => /change-fields/.test(l) && /colour/.test(l)));
+});

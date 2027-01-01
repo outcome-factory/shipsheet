@@ -18,6 +18,7 @@ jobs:
       # Checks the change file of a pull request. The private word list is the repository secret SHIPSHEET_PRIVATE_WORDS
       # (one word a line). A pull request that cannot read it (a fork) gets a notice that the rule did not run.
       - if: github.event_name == 'pull_request'
-        run: node src/run.mjs
-        env:
-          SHIPSHEET_PRIVATE_WORDS: ${{ secrets.SHIPSHEET_PRIVATE_WORDS }}
+        uses: ./
+        with:
+          mode: check
+          private-words: ${{ secrets.SHIPSHEET_PRIVATE_WORDS }}
