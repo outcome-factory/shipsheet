@@ -70,7 +70,8 @@ export function planRelease({ repo, also = [], tags, done = [], cancelled = [], 
     const assets = JSON.parse(gh(['release', 'view', `v${tag}`, '--repo', repo, '--json', 'assets'])).assets.map(a => a.name);
     const asset = name => (assets.includes(name) ? JSON.parse(gh(['release', 'download', `v${tag}`, '--repo', repo, '--pattern', name, '--output', '-'])) : null);
     since = asset('cursor.json')?.upto ?? since;
-    feed = asset('notes.json');
+    // A release made before Shipsheet has no notes.json: the feed then starts from the seed.
+    feed = asset('notes.json') ?? seed;
     held = asset('held.json')?.held ?? [];
   }
   const changes = [];
