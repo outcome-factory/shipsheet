@@ -1,5 +1,5 @@
 {
- "writtenAt": "2027-01-01T08:16:30.253Z",
+ "writtenAt": "2027-01-01T08:20:57.822Z",
  "lines": {
   "pastNotes": {
    "value": 51,
@@ -235,6 +235,27 @@
     },
     {
      "name": "writing own, pictures off",
+     "ok": true
+    }
+   ]
+  },
+  "setupTests": {
+   "value": 4,
+   "items": [
+    {
+     "name": "first change gets a note and a version",
+     "ok": true
+    },
+    {
+     "name": "files already there stay",
+     "ok": true
+    },
+    {
+     "name": "a second run changes nothing",
+     "ok": true
+    },
+    {
+     "name": "a private repository is refused",
      "ok": true
     }
    ]
