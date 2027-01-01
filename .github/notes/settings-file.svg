@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 384" width="640" height="384" class="note" role="img" aria-label="The settings file chooses the writing and picture style">
+<style>
+svg.note {
+  --ground: #0D1117;      
+  --rule: #151B23;        
+  --pane: #18191b;        
+  --stroke: #34343A;      
+  --bar: #2A2B31;         
+  --ink: #E6EDF3;         
+  --ink-dim: #A2ABB7;     
+  --accent: #E0A458;      
+  --on-accent: #0D1117;   
+  --sw: 2;                
+  --r: 12;                
+  --gap: 32;              
+  font-family: Inter, "Inter var", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-feature-settings: "tnum" 1, "cv11" 1;
+}
+.note .ground      { fill: var(--ground); }
+.note .ledger-line { stroke: var(--rule); stroke-width: 1; fill: none; }
+.note .pane    { fill: var(--pane); stroke: var(--stroke); stroke-width: var(--sw); }
+.note .sheet   { fill: var(--pane); stroke: var(--stroke); stroke-width: var(--sw); }
+.note .fold    { fill: var(--stroke); stroke: var(--stroke); stroke-width: var(--sw); stroke-linejoin: round; }
+.note .divider { stroke: var(--stroke); stroke-width: 1; fill: none; }
+.note .bar     { fill: var(--bar); rx: 4; }
+.note .bar-dim { fill: var(--bar); opacity: .6; rx: 4; }
+.note .link    { stroke: var(--stroke); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.note .tick    { fill: var(--stroke); }
+.note .station { fill: var(--pane); stroke: var(--stroke); stroke-width: var(--sw); }
+.note .station-done { fill: var(--stroke); stroke: var(--stroke); stroke-width: var(--sw); }
+.note .accent      { fill: var(--accent); stroke: none; }
+.note .accent-line { stroke: var(--accent); stroke-width: 4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.note .accent-text { fill: var(--on-accent); font-weight: 700; }
+.note .t-title  { font-size: 26px; font-weight: 700; fill: var(--ink); letter-spacing: -0.2px; }
+.note .t-label  { font-size: 22px; font-weight: 600; fill: var(--ink); }
+.note .t-body   { font-size: 20px; font-weight: 500; fill: var(--ink-dim); }
+.note .t-strong { font-size: 20px; font-weight: 700; fill: var(--ink); }
+.note .t-mid    { text-anchor: middle; }
+.note .t-end    { text-anchor: end; }
+</style>
+  <defs>
+    <pattern id="ledger" width="640" height="32" patternUnits="userSpaceOnUse"><line class="ledger-line" x1="0" y1="31.5" x2="640" y2="31.5"/></pattern>
+    <g id="sheet-shape">
+      <path class="sheet" d="M12 1 H183 L223 41 V276 A11 11 0 0 1 212 287 H12 A11 11 0 0 1 1 276 V12 A11 11 0 0 1 12 1 Z"/>
+      <path class="fold" d="M183 1 V29 A12 12 0 0 0 195 41 H223 Z"/>
+    </g>
+    <marker id="head" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M2 2 L10 6 L2 10" fill="none" stroke="#34343A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect class="ground" width="640" height="384"/>
+  <rect width="640" height="384" fill="url(#ledger)"/>
+  <use href="#sheet-shape" x="48" y="48"/>
+  <text class="t-label" x="68" y="98">Settings</text>
+  <rect class="accent" x="64" y="130" width="192" height="48" rx="10"/>
+  <text class="accent-text" x="80" y="161" font-size="20">Writing</text>
+  <rect class="pane" x="64" y="210" width="192" height="48" rx="10"/>
+  <text class="t-strong" x="80" y="241">Pictures</text>
+  <rect class="bar-dim" x="64" y="284" width="120" height="10"/>
+  <path class="link" d="M262 154 H342" marker-end="url(#head)"/>
+  <path class="link" d="M262 234 H342" marker-end="url(#head)"/>
+  <rect class="pane" x="352" y="104" width="240" height="80" rx="12"/>
+  <text class="t-title" x="372" y="152">Aa</text>
+  <rect class="bar" x="428" y="134" width="144" height="10"/>
+  <rect class="bar-dim" x="428" y="154" width="104" height="10"/>
+  <rect class="pane" x="352" y="204" width="240" height="80" rx="12"/>
+  <rect class="bar" x="372" y="220" width="56" height="48" rx="8"/>
+  <path class="divider" d="M372 260 L388 242 L400 254 L408 246 L428 260"/>
+  <rect class="bar" x="444" y="232" width="128" height="10"/>
+  <rect class="bar-dim" x="444" y="252" width="88" height="10"/>
+  <text class="t-body" x="352" y="318">Style</text>
+</svg>

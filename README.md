@@ -12,7 +12,7 @@ picture: .github/notes/export.svg
 Free text for developers.
 ```
 
-Fields: `kind` (`feature` or `fix`), `title`, `sentence`, `picture` (an .svg), or `no-note: <why>` for a feature only a developer feels. `src/change.mjs` reads it (`parseChangeFile`) and also the old pull request lines `Kind:`, `Title:`, `Note:`, `Picture:`, `No note:` (`parseDescription`), giving the same record. A missing or unknown field is refused with its name.
+Fields: `kind` (`feature` or `fix`), `title`, `sentence`, `picture` (an .svg), or `no-note: <why>` for a feature only a developer feels. An optional `pull: <number>` names the pull request that made the change when its merge is older than the last release's cursor (see Late notes). `src/change.mjs` reads it (`parseChangeFile`) and also the old pull request lines `Kind:`, `Title:`, `Note:`, `Picture:`, `No note:` (`parseDescription`), giving the same record. A missing or unknown field is refused with its name.
 
 ## Add it to a product
 
@@ -21,6 +21,10 @@ In the product's folder: `node <path to shipsheet>/scripts/setup.mjs [--notes ol
 ## Release
 
 `scripts/release.mjs --repo <owner/name> [--also <owner/name>] [--done ids] [--cancelled ids] [--upload] [tags]` picks the version (`src/version.mjs`: a feature raises the middle number, a fix the last), writes `release-notes.md`, the feed `notes.json`, `shipsheet.json` (`{ version, notes: [{ title, sentence, kind, from }] }`, an empty list when nothing is new) and `held.json`, and with `--upload` makes the release `v<version>` at `--target` (when it does not exist) and adds them to it. `--trial` makes the version, the notes and the files and publishes nothing. The logic is in `src/release-run.mjs`. `--also` reads a second repository's merged pull requests; a note whose `Outcome:` line names an outcome not in `--done` is held until it is done.
+
+## Late notes
+
+A change file with `kind: feature`, a note and `pull: <number>` is a late note: the next release announces it once, even when that merge is older than the cursor of the last release. The release reads these files in `.shipsheet/changes/` (`readLate` in `src/release-run.mjs`); a note whose title or line the feed or the held notes already hold is left out, so each is announced once. The same note from two changes counts once. This repository uses it for its own three features (the release step, the setup command and the settings file), with their pictures in `.github/notes/`; `src/own-notes.test.mjs` runs a trial release on this tree and reads 3 entries in `notes.json`.
 
 ## Status
 

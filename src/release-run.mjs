@@ -1,9 +1,9 @@
 // The release step: pick the version, write the text and the feeds, and (unless it is a trial) publish the release.
 // No import from the engine. `gh(args) -> text` is given by the caller, so the step runs on a fake in tests.
-import { existsSync, readFileSync } from 'node:fs';
-import { parseDescription } from './change.mjs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { parseDescription, parseChangeFile } from './change.mjs';
 import { nextVersion, newestTag } from './version.mjs';
-import { buildRelease } from './notes.mjs';
+import { buildRelease, same } from './notes.mjs';
 import { shippedFiles, rulePrivateWords } from './check.mjs';
 
 export const OUTCOME = /^[A-Z][A-Z0-9]*-\d+$/;
@@ -46,7 +46,22 @@ export function refusePrivate(changes, privateWords) {
   const bad = changes.filter(c => rulePrivateWords(c, privateWords).status === 'fail');
   if (bad.length) throw new Error(`Release stopped: the text of ${bad.map(c => `${c.from}#${c.number}`).join(', ')} holds a private word; take it out and use a made-up name.`);
 }
-export function planRelease({ repo, also = [], tags, done = [], cancelled = [], upto = null, target = null, date, gh, seed = readSeed(), privateWords = null }) {
+// The late notes: change files that name a pull request (`pull: <number>`) whose merge is older than the cursor, so no release counts it.
+// They are read from the folder of change files; a file that cannot be read is left out (the change check reports it).
+export function readLate(dir = '.shipsheet/changes', repo = null) {
+  if (!existsSync(dir)) return [];
+  const out = [];
+  for (const f of readdirSync(dir).filter(n => n.endsWith('.md')).sort()) {
+    let rec;
+    try { rec = parseChangeFile(readFileSync(`${dir}/${f}`, 'utf8')); } catch { continue; }
+    if (rec.pull && rec.kind === 'feature' && !rec.noNote) out.push({ ...rec, from: repo, number: Number(rec.pull), outcome: null, merged: '' });
+  }
+  return out;
+}
+// A late note counts once: it is left out when the feed or the held notes already hold it (the same title or line).
+export const lateChanges = (late, feed, held) => late.filter(c => ![...(feed?.entries ?? []), ...held.map(h => h.entry)].some(e => same(e, c)));
+
+export function planRelease({ repo, also = [], tags, done = [], cancelled = [], upto = null, target = null, date, gh, seed = readSeed(), privateWords = null, late = [] }) {
   const tag = newestTag(tags);
   let feed = tag ? null : seed, held = [], since = '', tagSha = null;
   if (tag) {
@@ -60,6 +75,7 @@ export function planRelease({ repo, also = [], tags, done = [], cancelled = [], 
   }
   const changes = [];
   for (const r of [repo, ...also]) changes.push(...mergedPulls(r, since, gh, r === repo ? tagSha : null, upto).map(p => changeOf(p, r)));
+  changes.push(...lateChanges(late.map(c => ({ ...c, from: c.from ?? repo })), feed, held));
   refusePrivate(changes, privateWords);
   const version = nextVersion(tags, changes.map(c => c.kind), '0.1.0');
   const states = Object.fromEntries([...done.map(i => [i, 'done']), ...cancelled.map(i => [i, 'cancelled'])]);
@@ -91,8 +107,8 @@ export function publish({ repo, version, target, gh }) {
 }
 
 // One release. trial: make the version, the notes and the files, and publish nothing. skipEmpty: publish nothing when no change is new.
-export function release({ repo, also, done, cancelled, tags, upto, date, target, trial = false, upload = false, skipEmpty = false, gh, write, privateWords = null }) {
-  const r = planRelease({ repo, also, tags: tags ?? releasedTags(repo, gh), done, cancelled, upto, target, date, gh, privateWords });
+export function release({ repo, also, done, cancelled, tags, upto, date, target, trial = false, upload = false, skipEmpty = false, gh, write, privateWords = null, late = [] }) {
+  const r = planRelease({ repo, also, tags: tags ?? releasedTags(repo, gh), done, cancelled, upto, target, date, gh, privateWords, late });
   writeRelease(r, write);
   if (!trial && upload && !(skipEmpty && r.changes === 0)) publish({ repo, version: r.version, target, gh });
   return r;

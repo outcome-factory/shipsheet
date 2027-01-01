@@ -32,6 +32,8 @@ export function buildRelease({ version, date, changes = [], feed = null, held = 
     }
   }
   now.sort((a, b) => String(b.merged).localeCompare(String(a.merged)));
+  // The same note from two changes (such as a late note and the pull request that names it) counts once: the newest stays.
+  for (let i = now.length - 1; i > 0; i--) if (now.slice(0, i).some(o => same(o.entry, now[i].entry))) now.splice(i, 1);
   const entries = now.map(m => m.entry);
   const shown = e => `- **${e.title}.** ${e.sentence}${e.picture ? ` [Picture](${e.picture})` : ''}`;
   return {
