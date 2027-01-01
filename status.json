@@ -1,5 +1,5 @@
 {
- "writtenAt": "2027-01-01T11:12:15.809Z",
+ "writtenAt": "2027-01-01T20:38:16.832Z",
  "lines": {
   "pastNotes": {
    "value": 51,
@@ -314,53 +314,57 @@
    ]
   },
   "realReleases": {
-   "value": 0,
+   "value": 1,
    "items": [
     {
-     "name": "shipsheet: 0.9.8",
+     "name": "shipsheet: 0.10.0",
      "ok": true
     },
     {
-     "name": "outcome-factory: 0.217.28",
+     "name": "outcome-factory: 0.218.0 - a picture does not open: https://raw.githubusercontent.com/oficiallyAkshay/outcome-factory/v0.218.0/.github/notes/every-line-has-proof.svg",
+     "ok": false
+    },
+    {
+     "name": "outcome-factory: 0.217.38",
      "ok": true
     },
     {
-     "name": "outcome-factory: 0.217.27",
+     "name": "swarmjanitor: 0.1.207",
      "ok": true
     },
     {
-     "name": "swarmjanitor: 0.1.205",
+     "name": "swarmjanitor: 0.1.206",
      "ok": true
     },
     {
-     "name": "shipsheet: 0.9.7",
+     "name": "outcome-factory: 0.217.37",
      "ok": true
     },
     {
-     "name": "outcome-factory: 0.217.26",
+     "name": "outcome-factory: 0.217.36",
      "ok": true
     },
     {
-     "name": "shipsheet: 0.9.6",
+     "name": "outcome-factory: 0.217.35",
      "ok": true
     },
     {
-     "name": "shipsheet: 0.9.5",
+     "name": "outcome-factory: 0.217.34",
      "ok": true
     },
     {
-     "name": "shipsheet: 0.9.4",
-     "ok": true
-    },
-    {
-     "name": "shipsheet: 0.9.3",
+     "name": "outcome-factory: 0.217.33",
      "ok": true
     }
    ]
   },
   "realNotes": {
-   "value": 0,
+   "value": 1,
    "items": [
+    {
+     "name": "outcome-factory: 0.218.0 Every line gets its proof - Rule picture: the picture file is not in the repository at the release; the note shows no picture.",
+     "ok": false
+    },
     {
      "name": "shipsheet: 0.8.0 Release on every merge",
      "ok": true
