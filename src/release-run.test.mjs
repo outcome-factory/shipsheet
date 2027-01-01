@@ -98,6 +98,23 @@ test('planRelease: a newest release with no notes.json starts the feed from the 
   assert.ok(r.feed.entries.some(e => e.title === 'Old thing'));
 });
 
+const seven = Array.from({ length: 7 }, (_, i) => ({ version: `0.0.${i + 1}`, date: '2026-01-01', title: `Old thing ${i + 1}`, sentence: `Do old thing ${i + 1}.` }));
+
+test('planRelease: a newest release whose notes.json is empty gets the seed notes', () => {
+  const f = fake([fix]);
+  f.releases.set('v0.1.0', { target: 'c1', files: { 'notes.json': JSON.stringify({ entries: [] }) } });
+  const r = planRelease({ repo: 'o/r', tags: ['v0.1.0'], date: '2027-01-02', gh: f.gh, seed: { entries: seven } });
+  assert.equal(r.feed.entries.length, 7);
+  assert.equal(r.feed.entries[0].version, '0.0.7');
+});
+
+test('planRelease: a feed that holds the seed notes gets no second copy', () => {
+  const f = fake([fix]);
+  f.releases.set('v0.1.0', { target: 'c1', files: { 'notes.json': JSON.stringify({ entries: seven }) } });
+  const r = planRelease({ repo: 'o/r', tags: ['v0.1.0'], date: '2027-01-02', gh: f.gh, seed: { entries: seven } });
+  assert.equal(r.feed.entries.length, 7);
+});
+
 test('ships: docs and tests alone are not shipped', () => {
   assert.equal(ships({ files: ['docs/a.md', 'src/x.test.mjs'], notShipped: ['docs/**', '**/*.test.mjs'] }), false);
   assert.equal(ships({ files: ['src/x.mjs'], notShipped: ['docs/**'] }), true);
