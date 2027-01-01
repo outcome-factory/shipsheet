@@ -43,3 +43,9 @@ test('an unknown field or value is refused with its name', () => {
   refused(() => parseChangeFile('---\nkind: feature\ntitle: t\nsentence: s\npicture: a.png\n---\n'), 'picture');
   refused(() => parseChangeFile('---\nkind: fix\nkind: fix\n---\n'), 'kind');
 });
+
+test('pull: a change file may name the pull request that made it; a bad number is refused', () => {
+  const ok = parseChangeFile('---\nkind: feature\ntitle: Export a board\nsentence: Export a board as CSV.\npicture: a.svg\npull: 12\n---\n');
+  assert.equal(ok.pull, '12');
+  assert.throws(() => parseChangeFile('---\nkind: fix\npull: twelve\n---\n'), /pull: must be the number/);
+});

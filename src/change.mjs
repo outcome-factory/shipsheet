@@ -1,11 +1,13 @@
-// One change, one record: { kind, title, sentence, picture, noNote, developer }.
+// One change, one record: { kind, title, sentence, picture, noNote, pull, developer }.
+// `pull` (a change file only) is the number of the pull request that made the change when its merge is older than the last release's
+// cursor: the next release announces the note once (src/release-run.mjs, lateChanges).
 // Two forms give the same record:
 //   - a Markdown file under .shipsheet/changes/ (parseChangeFile): a front matter block of "key: value" lines, then free text for developers;
 //   - the old pull request description lines (parseDescription): Kind:, Title:, Note:, Picture:, No note:.
 // No dependency. A refused input throws a ChangeError whose `field` names the field at fault.
 
 export const KINDS = ['feature', 'fix'];
-export const FIELDS = ['kind', 'title', 'sentence', 'picture', 'no-note'];
+export const FIELDS = ['kind', 'title', 'sentence', 'picture', 'no-note', 'pull'];
 export const PICTURE = /\.svg$/i;
 
 export class ChangeError extends Error {
@@ -16,12 +18,13 @@ export class ChangeError extends Error {
   }
 }
 
-const blank = () => ({ kind: null, title: null, sentence: null, picture: null, noNote: null, developer: '' });
+const blank = () => ({ kind: null, title: null, sentence: null, picture: null, noNote: null, pull: null, developer: '' });
 
 // Checks a record; returns it, or throws naming the field.
 export function validate(rec, { pictures = true } = {}) {
   if (!rec.kind) throw new ChangeError('kind', 'missing (use feature or fix)');
   if (!KINDS.includes(rec.kind)) throw new ChangeError('kind', `unknown value "${rec.kind}" (use feature or fix)`);
+  if (rec.pull != null && !/^[1-9]\d*$/.test(rec.pull)) throw new ChangeError('pull', 'must be the number of a pull request');
   if (rec.kind === 'fix') return rec;
   if (rec.noNote) {
     for (const [f, k] of [['title', 'title'], ['sentence', 'sentence'], ['picture', 'picture']]) {
@@ -37,7 +40,7 @@ export function validate(rec, { pictures = true } = {}) {
   return rec;
 }
 
-const KEY = { kind: 'kind', title: 'title', sentence: 'sentence', picture: 'picture', 'no-note': 'noNote' };
+const KEY = { kind: 'kind', title: 'title', sentence: 'sentence', picture: 'picture', 'no-note': 'noNote', pull: 'pull' };
 
 // A change file: "---", "key: value" lines, "---", then the text for developers.
 // opts.pictures false: the style has no pictures, so a picture is neither needed nor kept.

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 384" width="640" height="384" class="note" role="img" aria-label="A merged sheet makes a release and adds a line to the notes feed">
+<style>
+svg.note {
+  --ground: #0D1117;      
+  --rule: #151B23;        
+  --pane: #18191b;        
+  --stroke: #34343A;      
+  --bar: #2A2B31;         
+  --ink: #E6EDF3;         
+  --ink-dim: #A2ABB7;     
+  --accent: #E0A458;      
+  --on-accent: #0D1117;   
+  --sw: 2;                
+  --r: 12;                
+  --gap: 32;              
+  font-family: Inter, "Inter var", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-feature-settings: "tnum" 1, "cv11" 1;
+}
+.note .ground      { fill: var(--ground); }
+.note .ledger-line { stroke: var(--rule); stroke-width: 1; fill: none; }
+.note .pane    { fill: var(--pane); stroke: var(--stroke); stroke-width: var(--sw); }
+.note .sheet   { fill: var(--pane); stroke: var(--stroke); stroke-width: var(--sw); }
+.note .fold    { fill: var(--stroke); stroke: var(--stroke); stroke-width: var(--sw); stroke-linejoin: round; }
+.note .divider { stroke: var(--stroke); stroke-width: 1; fill: none; }
+.note .bar     { fill: var(--bar); rx: 4; }
+.note .bar-dim { fill: var(--bar); opacity: .6; rx: 4; }
+.note .link    { stroke: var(--stroke); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.note .tick    { fill: var(--stroke); }
+.note .station { fill: var(--pane); stroke: var(--stroke); stroke-width: var(--sw); }
+.note .station-done { fill: var(--stroke); stroke: var(--stroke); stroke-width: var(--sw); }
+.note .accent      { fill: var(--accent); stroke: none; }
+.note .accent-line { stroke: var(--accent); stroke-width: 4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.note .accent-text { fill: var(--on-accent); font-weight: 700; }
+.note .t-title  { font-size: 26px; font-weight: 700; fill: var(--ink); letter-spacing: -0.2px; }
+.note .t-label  { font-size: 22px; font-weight: 600; fill: var(--ink); }
+.note .t-body   { font-size: 20px; font-weight: 500; fill: var(--ink-dim); }
+.note .t-strong { font-size: 20px; font-weight: 700; fill: var(--ink); }
+.note .t-mid    { text-anchor: middle; }
+.note .t-end    { text-anchor: end; }
+</style>
+<defs>
+<pattern id="ledger" width="640" height="32" patternUnits="userSpaceOnUse"><line class="ledger-line" x1="0" y1="31.5" x2="640" y2="31.5"/></pattern>
+<g id="sheet-shape"><path class="sheet" fill="#18191b" stroke="#34343A" stroke-width="2" d="M12 1 H183 L223 41 V276 A11 11 0 0 1 212 287 H12 A11 11 0 0 1 1 276 V12 A11 11 0 0 1 12 1 Z"/><path class="fold" fill="#34343A" stroke="#34343A" stroke-width="2" stroke-linejoin="round" d="M183 1 V29 A12 12 0 0 0 195 41 H223 Z"/></g>
+<marker id="head" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M2 2 L10 6 L2 10" fill="none" stroke="#34343A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect class="ground" width="640" height="384"/>
+<rect width="640" height="384" fill="url(#ledger)"/>
+<use href="#sheet-shape" x="48" y="48"/>
+<text class="t-label" x="72" y="100">main</text>
+<g transform="translate(72 124)"><rect class="bar" width="120" height="10"/><rect class="bar-dim" y="18" width="168" height="10"/></g><g transform="translate(72 176)"><rect class="bar" width="120" height="10"/><rect class="bar-dim" y="18" width="168" height="10"/></g><g transform="translate(72 228)"><rect class="bar" width="120" height="10"/><rect class="bar-dim" y="18" width="168" height="10"/></g>
+<text class="t-body" x="72" y="314">merged</text>
+<path class="link" d="M272 192 H306" marker-end="url(#head)"/>
+<rect class="station" x="313" y="165" width="54" height="54" rx="12"/>
+<path class="link" d="M328 192 L338 203 L354 181"/>
+<text class="t-body t-mid" x="340" y="252">Release</text>
+<path class="link" d="M367 192 H426" marker-end="url(#head)"/>
+<rect class="pane" x="432" y="96" width="176" height="192" rx="12"/>
+<text class="t-strong" x="452" y="134">Notes feed</text>
+<rect class="accent" x="452" y="150" width="112" height="32" rx="8"/>
+<text class="t-body accent-text t-mid" style="fill:#0D1117;font-weight:700" x="508" y="173">New</text>
+<g transform="translate(452 206)"><rect class="bar" width="100" height="10"/><rect class="bar-dim" y="18" width="136" height="10"/></g>
+<g transform="translate(452 246)"><rect class="bar" width="100" height="10"/><rect class="bar-dim" y="18" width="136" height="10"/></g>
+</svg>

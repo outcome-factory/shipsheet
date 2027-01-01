@@ -48,3 +48,10 @@ test('an outcome whose state is unknown keeps its note held', () => {
   assert.equal(r.held.length, 1);
   assert.deepEqual(r.unread, ['OUT-2']);
 });
+
+test('the same note from two changes is announced once', () => {
+  const c = { kind: 'feature', title: 'Export a board', sentence: 'Export a board as CSV.', picture: 'a.svg', from: 'o/r' };
+  const r = buildRelease({ version: '0.2.0', date: '2027-01-01', changes: [{ ...c, number: 1, merged: '' }, { ...c, number: 2, merged: '2027-01-01T00:00:00Z' }] });
+  assert.equal(r.shipsheet.notes.length, 1);
+  assert.equal(r.feed.entries.length, 1);
+});
