@@ -1,5 +1,5 @@
 {
- "writtenAt": "2027-01-01T20:40:52.051Z",
+ "writtenAt": "2027-01-01T21:10:02.863Z",
  "lines": {
   "pastNotes": {
    "value": 51,
@@ -314,8 +314,16 @@
    ]
   },
   "realReleases": {
-   "value": 1,
+   "value": 2,
    "items": [
+    {
+     "name": "shipsheet: 0.10.1",
+     "ok": true
+    },
+    {
+     "name": "outcome-factory: 0.218.1 - a note is missing from the release: Every line gets its proof",
+     "ok": false
+    },
     {
      "name": "shipsheet: 0.10.0",
      "ok": true
@@ -347,23 +355,15 @@
     {
      "name": "outcome-factory: 0.217.35",
      "ok": true
-    },
-    {
-     "name": "outcome-factory: 0.217.34",
-     "ok": true
-    },
-    {
-     "name": "outcome-factory: 0.217.33",
-     "ok": true
     }
    ]
   },
   "realNotes": {
-   "value": 1,
+   "value": 0,
    "items": [
     {
-     "name": "outcome-factory: 0.218.0 Every line gets its proof - Rule picture: the picture file is not in the repository at the release; the note shows no picture.",
-     "ok": false
+     "name": "outcome-factory: 0.218.0 Every line gets its proof",
+     "ok": true
     },
     {
      "name": "shipsheet: 0.8.0 Release on every merge",
