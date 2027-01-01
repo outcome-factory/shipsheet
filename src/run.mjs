@@ -5,6 +5,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { checkChange, failed } from './check.mjs';
 import { parseChangeFile } from './change.mjs';
+import { loadStyle, StyleError } from './style.mjs';
 
 export const CHANGES_DIR = '.shipsheet/changes/';
 export const NOT_SHIPPED_FILE = '.shipsheet/not-shipped';
@@ -23,10 +24,12 @@ export function collect({ event, env = {}, io }) {
   const files = io.git(['diff', '--name-only', `${base}...${head}`]).split('\n').filter(Boolean);
   const changeFiles = files.filter(f => f.startsWith(CHANGES_DIR) && f.endsWith('.md'));
   const changeText = changeFiles.length ? io.read(changeFiles[0]) : null;
+  let style = null, styleError = null;
+  try { style = loadStyle(io.read); } catch (e) { if (!(e instanceof StyleError)) throw e; styleError = e.message; }
   let picture = null;
-  if (changeText != null) {
+  if (changeText != null && style) {
     try {
-      const p = parseChangeFile(changeText).picture;
+      const p = parseChangeFile(changeText, { pictures: style.pictures !== 'off' }).picture;
       if (p) picture = io.read(p);
     } catch { /* change-fields reports it */ }
   }
@@ -36,7 +39,7 @@ export function collect({ event, env = {}, io }) {
     changeText, description: pr.body || '', files,
     notShipped: parseList(io.read(NOT_SHIPPED_FILE)),
     bot: pr.user?.type === 'Bot' || /\[bot\]$/.test(pr.user?.login || ''),
-    picture, existingTitles, privateWords: parseWords(env[WORDS_SECRET]),
+    picture, existingTitles, privateWords: parseWords(env[WORDS_SECRET]), ...(style ? { style } : { styleError }),
   };
 }
 
