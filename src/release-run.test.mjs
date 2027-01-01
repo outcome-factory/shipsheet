@@ -16,6 +16,10 @@ function fake(prs, refused = []) {
     const [cmd, sub] = a;
     const flag = n => (a.includes(n) ? a[a.indexOf(n) + 1] : undefined);
     if (cmd === 'api' && /\/pulls\?/.test(sub)) return JSON.stringify(prs);
+    if (cmd === 'api' && /\/compare\//.test(sub)) { // main is c1, c2, c3, ...: a later number came later
+      const [target, sha] = sub.split('/compare/')[1].split('...'), n = x => Number(/^c(\d+)$/.exec(x)?.[1] ?? Infinity);
+      return JSON.stringify({ status: target === sha ? 'identical' : n(sha) <= n(target) ? 'behind' : 'ahead' });
+    }
     if (cmd === 'api' && /\/commits\/v/.test(sub)) {
       const rel = releases.get(sub.split('/commits/')[1]);
       return JSON.stringify({ sha: rel.target, since: commit[rel.target] ?? '2099-01-01T00:00:00Z' });
@@ -220,4 +224,16 @@ test('the outputs release and version are written for the trial case, and action
   const yml = rf(new URL('../action.yml', import.meta.url), 'utf8');
   assert.match(yml, /^outputs:\n  release:/m);
   assert.match(yml, /\n  version:\n/);
+});
+
+test('a merge that came after the released commit waits for the next release, with everything merged since it', () => {
+  const main = { ref: 'main', repo: { default_branch: 'main' } }, late = { ...feat, base: main };
+  const app = { number: 9, merged_at: '2027-01-01T09:30:00Z', updated_at: '2027-01-01T09:30:00Z', merge_commit_sha: 'x9', body: 'Kind: feature\nTitle: See a board\nNote: See a board at a glance.\nPicture: https://example.test/b.svg\n' };
+  const f = fake([{ ...fix, base: main }, late]);
+  const gh = a => (a[0] === 'api' && a[1].startsWith('repos/o/app/pulls') ? JSON.stringify([app]) : f.gh(a));
+  f.releases.set('v0.1.0', { target: 'c0', files: { 'cursor.json': JSON.stringify({ upto: '2027-01-01T07:00:00Z' }), 'notes.json': '{"entries":[]}' } });
+  const r = release({ repo: 'o/r', also: ['o/app'], target: 'c1', upload: true, gh, write: f.write });
+  assert.deepEqual([r.version, r.shipsheet.notes.length, r.cursor.upto], ['0.1.1', 0, fix.merged_at], 'only the fix is in the commit');
+  const next = release({ repo: 'o/r', also: ['o/app'], target: 'c2', upload: true, gh, write: f.write });
+  assert.deepEqual([next.version, next.shipsheet.notes.map(n => n.title).sort()], ['0.2.0', ['Export a board', 'See a board']]);
 });
