@@ -81,7 +81,7 @@ export function planRelease({ repo, also = [], tags, done = [], cancelled = [], 
   const states = Object.fromEntries([...done.map(i => [i, 'done']), ...cancelled.map(i => [i, 'cancelled'])]);
   const newest = changes.map(c => c.merged).filter(Boolean).sort().at(-1);
   const cursor = { upto: upto ?? newest ?? since, target };
-  return { version, cursor, changes: changes.length, ...buildRelease({ version, date: date ?? new Date().toISOString().slice(0, 10), changes, feed, held, states }) };
+  return { version, cursor, changes: changes.length, ...buildRelease({ version, date: date ?? new Date().toISOString().slice(0, 10), changes, feed, held, states, repo }) };
 }
 
 // Writes the four files of a plan with write(name, text).

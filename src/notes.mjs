@@ -15,7 +15,12 @@ export function noteOf(change, { version, date }) {
   return { version, date, title: change.title, sentence: change.sentence, ...(change.picture && { picture: change.picture }) };
 }
 
-export function buildRelease({ version, date, changes = [], feed = null, held = [], states = {} }) {
+// A repository path becomes the address of that file at a tag; an address that already opens stays as it is.
+export const pictureAt = (picture, repo, ref) => (!picture || !repo || /^[a-z][a-z0-9+.-]*:/i.test(picture) ? picture : `https://raw.githubusercontent.com/${repo}/${ref}/${String(picture).replace(/^\.?\//, '')}`);
+const withAddress = (e, repo, ref) => (e.picture ? { ...e, picture: pictureAt(e.picture, repo, ref) } : e);
+
+// repo: the full name of the repository that is released; its pictures are read at the tag of the release that added them.
+export function buildRelease({ version, date, changes = [], feed = null, held = [], states = {}, repo = null }) {
   const made = changes.map(c => {
     const entry = noteOf(c, { version, date });
     return entry && { entry, from: c.from, kind: c.kind, outcome: c.outcome ?? null, merged: c.merged ?? '' };
@@ -34,11 +39,12 @@ export function buildRelease({ version, date, changes = [], feed = null, held = 
   now.sort((a, b) => String(b.merged).localeCompare(String(a.merged)));
   // The same note from two changes (such as a late note and the pull request that names it) counts once: the newest stays.
   for (let i = now.length - 1; i > 0; i--) if (now.slice(0, i).some(o => same(o.entry, now[i].entry))) now.splice(i, 1);
-  const entries = now.map(m => m.entry);
+  const entries = now.map(m => withAddress(m.entry, repo && (m.from === repo || !m.from ? repo : m.from), m.from && m.from !== repo ? 'HEAD' : `v${version}`));
+  const carried = (feed?.entries ?? []).map(e => withAddress(e, repo, `v${e.version}`));
   const shown = e => `- **${e.title}.** ${e.sentence}${e.picture ? ` [Picture](${e.picture})` : ''}`;
   return {
     text: entries.length ? `## What's new in v${version}\n\n${entries.map(shown).join('\n')}\n` : '',
-    feed: { entries: once([...entries, ...(feed?.entries ?? [])]) },
+    feed: { entries: once([...entries, ...carried]) },
     shipsheet: { version, notes: now.map(m => ({ title: m.entry.title, sentence: m.entry.sentence, kind: m.kind, from: m.from })) },
     held: keep, dropped, unread: [...unread],
   };
