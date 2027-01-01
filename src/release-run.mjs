@@ -61,6 +61,16 @@ export function readLate(dir = '.shipsheet/changes', repo = null) {
 // A late note counts once: it is left out when the feed or the held notes already hold it (the same title or line).
 export const lateChanges = (late, feed, held) => late.filter(c => ![...(feed?.entries ?? []), ...held.map(h => h.entry)].some(e => same(e, c)));
 
+// The feed of the release before, plus each seed note it lacks (the same title or line); the feed keeps its order by version, newest first.
+const versionParts = v => String(v).split('.').map(n => Number(n) || 0);
+const newer = (a, b) => { const x = versionParts(a.version), y = versionParts(b.version); for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (y[i] ?? 0) - (x[i] ?? 0); return 0; };
+export function withSeed(feed, seed) {
+  if (!feed) return seed;
+  const missing = (seed?.entries ?? []).filter(s => !feed.entries.some(e => same(e, s)));
+  if (!missing.length) return feed;
+  return { ...feed, entries: [...feed.entries, ...missing].sort(newer) };
+}
+
 export function planRelease({ repo, also = [], tags, done = [], cancelled = [], upto = null, target = null, date, gh, seed = readSeed(), privateWords = null, late = [] }) {
   const tag = newestTag(tags);
   let feed = tag ? null : seed, held = [], since = '', tagSha = null;
@@ -71,7 +81,7 @@ export function planRelease({ repo, also = [], tags, done = [], cancelled = [], 
     const asset = name => (assets.includes(name) ? JSON.parse(gh(['release', 'download', `v${tag}`, '--repo', repo, '--pattern', name, '--output', '-'])) : null);
     since = asset('cursor.json')?.upto ?? since;
     // A release made before Shipsheet has no notes.json: the feed then starts from the seed.
-    feed = asset('notes.json') ?? seed;
+    feed = withSeed(asset('notes.json'), seed);
     held = asset('held.json')?.held ?? [];
   }
   const changes = [];
