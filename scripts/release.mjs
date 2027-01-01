@@ -5,7 +5,7 @@
 //   --done / --cancelled: the outcomes whose state is known; a note whose outcome is in neither stays held.
 //   tags such as v0.3.0; other tags are ignored. Writes release-notes.md, notes.json, shipsheet.json and held.json in the working folder.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -48,7 +48,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const gh = a => execFileSync('gh', a, { encoding: 'utf8', maxBuffer: 64 << 20 });
   const tag = newestTag(args);
   let feed = null, held = [], changes = [];
-  if (tag) {
+  if (!tag) {
+    // An empty product: the first release announces every merged change, and the feed starts from the old notes the setup saved.
+    if (existsSync('.shipsheet/feed.json')) feed = JSON.parse(readFileSync('.shipsheet/feed.json', 'utf8'));
+    for (const r of [repo, ...also]) changes.push(...mergedPulls(r, '', gh).map(p => changeOf(p, r)));
+  } else {
     const { sha, since } = JSON.parse(gh(['api', `repos/${repo}/commits/v${tag}`, '--jq', '{sha: .sha, since: .commit.committer.date}']));
     const assets = JSON.parse(gh(['release', 'view', `v${tag}`, '--repo', repo, '--json', 'assets'])).assets.map(a => a.name);
     const asset = name => {
