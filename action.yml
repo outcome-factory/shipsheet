@@ -28,12 +28,20 @@ inputs:
   private-words:
     description: 'The private word list, one word a line, from a repository secret. Mode check fails a change file that holds a word; mode release stops when a merged change holds one.'
     default: ''
+outputs:
+  release:
+    description: 'With mode release: true when a release is (or, with trial, would be) made, else false. Skip your own publish steps when false.'
+    value: ${{ steps.shipsheet.outputs.release }}
+  version:
+    description: 'With mode release: the version of that release, such as 0.4.0; empty when none.'
+    value: ${{ steps.shipsheet.outputs.version }}
 runs:
   using: composite
   steps:
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with: { node-version: 22 }
-    - shell: bash
+    - id: shipsheet
+      shell: bash
       run: node "$GITHUB_ACTION_PATH/scripts/action.mjs"
       env:
         INPUT_MODE: ${{ inputs.mode }}
