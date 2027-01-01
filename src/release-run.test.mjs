@@ -90,6 +90,14 @@ test('planRelease: nothing new gives an empty note list', () => {
   assert.deepEqual(r.shipsheet.notes, []);
 });
 
+test('planRelease: a newest release with no notes.json starts the feed from the seed', () => {
+  const f = fake([fix]);
+  f.releases.set('v0.1.0', { target: 'c1', files: {} });
+  const seed = { entries: [{ version: '0.0.1', date: '2026-01-01', title: 'Old thing', sentence: 'Do the old thing.' }] };
+  const r = planRelease({ repo: 'o/r', tags: ['v0.1.0'], date: '2027-01-02', gh: f.gh, seed });
+  assert.ok(r.feed.entries.some(e => e.title === 'Old thing'));
+});
+
 test('ships: docs and tests alone are not shipped', () => {
   assert.equal(ships({ files: ['docs/a.md', 'src/x.test.mjs'], notShipped: ['docs/**', '**/*.test.mjs'] }), false);
   assert.equal(ships({ files: ['src/x.mjs'], notShipped: ['docs/**'] }), true);
