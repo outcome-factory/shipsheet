@@ -1,5 +1,5 @@
 {
- "writtenAt": "2027-01-01T09:24:06.286Z",
+ "writtenAt": "2027-01-01T09:26:21.474Z",
  "lines": {
   "pastNotes": {
    "value": 51,
@@ -317,6 +317,10 @@
    "value": 1,
    "items": [
     {
+     "name": "shipsheet: 0.9.2",
+     "ok": true
+    },
+    {
      "name": "shipsheet: 0.9.1",
      "ok": true
     },
@@ -351,10 +355,6 @@
     {
      "name": "shipsheet: 0.6.0",
      "ok": true
-    },
-    {
-     "name": "shipsheet: 0.5.0",
-     "ok": true
     }
    ]
   },
@@ -375,6 +375,240 @@
     }
    ],
    "notice": "The private word rule did not run: its word list is a secret that only each product holds."
+  },
+  "readme": {
+   "value": 0,
+   "items": [
+    {
+     "name": "badges/carry-facts",
+     "ok": true
+    },
+    {
+     "name": "badges/ci-matches-remote",
+     "ok": true
+    },
+    {
+     "name": "badges/claims-backed",
+     "ok": true
+    },
+    {
+     "name": "badges/count-source",
+     "ok": true
+    },
+    {
+     "name": "badges/linked",
+     "ok": true
+    },
+    {
+     "name": "badges/live-status",
+     "ok": true
+    },
+    {
+     "name": "badges/logo-present",
+     "ok": true
+    },
+    {
+     "name": "badges/logo-renders",
+     "ok": true
+    },
+    {
+     "name": "badges/registry-present",
+     "ok": true
+    },
+    {
+     "name": "badges/row-length",
+     "ok": true
+    },
+    {
+     "name": "badges/shown-as-badges",
+     "ok": true
+    },
+    {
+     "name": "hero/exists",
+     "ok": true
+    },
+    {
+     "name": "honesty/comparison-links",
+     "ok": true
+    },
+    {
+     "name": "honesty/comparison-marks",
+     "ok": true
+    },
+    {
+     "name": "honesty/comparison-product-first",
+     "ok": true
+    },
+    {
+     "name": "honesty/root-files",
+     "ok": true
+    },
+    {
+     "name": "links/external",
+     "ok": true
+    },
+    {
+     "name": "links/reader-can-act",
+     "ok": true
+    },
+    {
+     "name": "links/relative",
+     "ok": true
+    },
+    {
+     "name": "privacy/denylist-clear",
+     "ok": true
+    },
+    {
+     "name": "privacy/hosts-through-badges",
+     "ok": true
+    },
+    {
+     "name": "privacy/personal-data-clear",
+     "ok": true
+    },
+    {
+     "name": "prose/about-the-product",
+     "ok": true
+    },
+    {
+     "name": "prose/code-outside-sentences",
+     "ok": true
+    },
+    {
+     "name": "prose/paragraph-length",
+     "ok": true
+    },
+    {
+     "name": "prose/plain-headings",
+     "ok": true
+    },
+    {
+     "name": "prose/plain-punctuation",
+     "ok": true
+    },
+    {
+     "name": "prose/says-it-once",
+     "ok": true
+    },
+    {
+     "name": "prose/sentence-case",
+     "ok": true
+    },
+    {
+     "name": "prose/unhedged",
+     "ok": true
+    },
+    {
+     "name": "shape/agents-in-contributing",
+     "ok": true
+    },
+    {
+     "name": "shape/badges-in-hero",
+     "ok": true
+    },
+    {
+     "name": "shape/badges-table",
+     "ok": true
+    },
+    {
+     "name": "shape/cta-link",
+     "ok": true
+    },
+    {
+     "name": "shape/earned-headings",
+     "ok": true
+    },
+    {
+     "name": "shape/enable-step",
+     "ok": true
+    },
+    {
+     "name": "shape/feature-bullets",
+     "ok": true
+    },
+    {
+     "name": "shape/hero-one-visual",
+     "ok": true
+    },
+    {
+     "name": "shape/install-in-words",
+     "ok": true
+    },
+    {
+     "name": "shape/prose-before-features",
+     "ok": true
+    },
+    {
+     "name": "shape/section-count",
+     "ok": true
+    },
+    {
+     "name": "shape/section-length",
+     "ok": true
+    },
+    {
+     "name": "shape/section-order",
+     "ok": true
+    },
+    {
+     "name": "shape/security-checklist",
+     "ok": true
+    },
+    {
+     "name": "shape/structured-sections",
+     "ok": true
+    },
+    {
+     "name": "visuals/distinct-icons",
+     "ok": true
+    },
+    {
+     "name": "visuals/height",
+     "ok": true
+    },
+    {
+     "name": "visuals/hero-current",
+     "ok": true
+    },
+    {
+     "name": "visuals/images-exist",
+     "ok": true
+    },
+    {
+     "name": "visuals/raster",
+     "ok": true
+    },
+    {
+     "name": "visuals/spec-agrees",
+     "ok": true
+    },
+    {
+     "name": "visuals/spec-beside",
+     "ok": true
+    },
+    {
+     "name": "visuals/svg-clipping",
+     "ok": true
+    },
+    {
+     "name": "visuals/svg-escaped",
+     "ok": true
+    },
+    {
+     "name": "visuals/svg-font-stack",
+     "ok": true
+    },
+    {
+     "name": "visuals/svg-local",
+     "ok": true
+    },
+    {
+     "name": "visuals/svg-text-overflow",
+     "ok": true
+    }
+   ],
+   "notRun": []
   }
  }
 }
