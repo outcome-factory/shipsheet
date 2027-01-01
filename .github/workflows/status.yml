@@ -19,6 +19,7 @@ jobs:
         with: { node-version: 22 }
       - name: Write status.json
         shell: bash
+        env: { GH_TOKEN: '${{ github.token }}', SHIPSHEET_OWNERS: '${{ vars.SHIPSHEET_OWNERS }}' }
         run: |
           git fetch origin status:refs/remotes/origin/status || true
           if git rev-parse --verify -q origin/status >/dev/null; then

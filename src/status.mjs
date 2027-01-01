@@ -8,6 +8,7 @@ import { replay } from './replay.mjs';
 import { setupCases } from './setup.mjs';
 import { styleTests } from './styletests.mjs';
 import { drillsLine } from './drills.mjs';
+import { realReleases } from './realreleases.mjs';
 
 export const PAST_NOTES = new URL('./fixtures/past-notes.json', import.meta.url);
 
@@ -21,7 +22,7 @@ export function setupTests(items = setupCases()) {
   return { value: items.filter(i => i.ok).length, items };
 }
 
-export const LINES = { pastNotes: () => pastNotes(), styleTests: () => styleTests(), setupTests: () => setupTests(), drills: () => drillsLine() };
+export const LINES = { pastNotes: () => pastNotes(), styleTests: () => styleTests(), setupTests: () => setupTests(), drills: () => drillsLine(), realReleases: () => realReleases() };
 
 // existing: the parsed status.json already published (or null). Returns the new file content.
 export function buildStatus(existing, now = new Date(), lines = LINES) {
