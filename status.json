@@ -1,5 +1,5 @@
 {
- "writtenAt": "2027-01-01T09:28:44.462Z",
+ "writtenAt": "2027-01-01T09:29:59.376Z",
  "lines": {
   "pastNotes": {
    "value": 51,
@@ -314,7 +314,7 @@
    ]
   },
   "realReleases": {
-   "value": 1,
+   "value": 0,
    "items": [
     {
      "name": "shipsheet: 0.9.4",
@@ -341,8 +341,8 @@
      "ok": true
     },
     {
-     "name": "shipsheet: 0.8.0 - 3 pictures do not open: .github/notes/release-step.svg, .github/notes/setup-command.svg, .github/notes/settings-file.svg",
-     "ok": false
+     "name": "shipsheet: 0.8.0",
+     "ok": true
     },
     {
      "name": "shipsheet: 0.7.3",
