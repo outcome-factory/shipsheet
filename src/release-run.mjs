@@ -31,6 +31,12 @@ export function mergedPulls(repo, since, gh, tagSha = null, upto = null) {
   }
 }
 
+// True when a merge is in the history of the commit the release is made at.
+const isIn = (repo, sha, target, gh) => ['behind', 'identical'].includes(JSON.parse(gh(['api', `repos/${repo}/compare/${target}...${sha}`, '--jq', '{status: .status}'])).status);
+// The merges that came to the main branch after the commit a release is made at. A release builds one tested commit, and main may have
+// moved since: a change that is not in that commit is not in the release, so its note waits for the next one.
+const notYetIn = (repo, prs, target, gh) => (target ? prs.filter(p => p.merge_commit_sha && (!p.base || p.base.ref === p.base.repo?.default_branch) && !isIn(repo, p.merge_commit_sha, target, gh)) : []);
+
 // The versions already released: the release tags of the repository.
 export const releasedTags = (repo, gh) => JSON.parse(gh(['release', 'list', '--repo', repo, '--json', 'tagName', '--limit', '1000'])).map(r => r.tagName);
 
@@ -85,13 +91,17 @@ export function planRelease({ repo, also = [], tags, done = [], cancelled = [], 
     held = asset('held.json')?.held ?? [];
   }
   const changes = [];
-  for (const r of [repo, ...also]) changes.push(...mergedPulls(r, since, gh, r === repo ? tagSha : null, upto).map(p => changeOf(p, r)));
+  const own = mergedPulls(repo, since, gh, tagSha, upto);
+  // The cursor is one time for every repository, so nothing merged at or after the first change that waits is counted now.
+  const waits = notYetIn(repo, own, target, gh).map(p => p.merged_at).sort()[0] ?? null;
+  const pulls = [[repo, own], ...also.map(r => [r, mergedPulls(r, since, gh, null, upto)])];
+  for (const [r, prs] of pulls) changes.push(...prs.filter(p => !waits || p.merged_at < waits).map(p => changeOf(p, r)));
   changes.push(...lateChanges(late.map(c => ({ ...c, from: c.from ?? repo })), feed, held));
   refusePrivate(changes, privateWords);
   const version = nextVersion(tags, changes.map(c => c.kind), '0.1.0');
   const states = Object.fromEntries([...done.map(i => [i, 'done']), ...cancelled.map(i => [i, 'cancelled'])]);
   const newest = changes.map(c => c.merged).filter(Boolean).sort().at(-1);
-  const cursor = { upto: upto ?? newest ?? since, target };
+  const cursor = { upto: (waits ? null : upto) ?? newest ?? since, target };
   return { version, cursor, changes: changes.length, ...buildRelease({ version, date: date ?? new Date().toISOString().slice(0, 10), changes, feed, held, states, repo }) };
 }
 
