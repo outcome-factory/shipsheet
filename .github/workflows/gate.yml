@@ -20,3 +20,8 @@ jobs:
         uses: ./
         with:
           mode: check
+      # Holds README.md, AGENTS.md, CONTRIBUTING and every docs page to the Readmerlin rules; a failed page fails the gate.
+      - uses: oficiallyAkshay/readmerlin@e21f8fcd6bee443af99f176b69aa9a48356729d3 # v1.2.0
+        with:
+          pages: "true"
+          links: "false"

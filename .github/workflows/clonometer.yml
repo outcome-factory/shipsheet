@@ -1,0 +1,17 @@
+# GitHub disables a scheduled workflow on a public repository after 60 days
+# with no commit to the repository; any commit, on any branch, resets that
+# clock, so a repository that commits regularly never sees this schedule
+# stop.
+name: clonometer
+on:
+  schedule: [{cron: "17 3 * * *"}]
+  workflow_dispatch:
+permissions: {}
+concurrency: {group: clonometer}
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: oficiallyAkshay/clonometer@b1cc1b48ac9a6a38ae505cf060a0a1de82682413   # v1.2.0
+        with:
+          token: ${{ secrets.TRAFFIC_TOKEN }}

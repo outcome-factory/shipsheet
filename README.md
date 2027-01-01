@@ -1,79 +1,70 @@
-# shipsheet
+<h1 align="center">🚢 Shipsheet</h1>
 
-One change, one Markdown file under `.shipsheet/changes/`:
+<p align="center"><b>Turns each merged change into a release note people read, and keeps it true.</b></p>
 
-```
----
-kind: feature
-title: Export a board
-sentence: Export a board as CSV from its menu.
-picture: .github/notes/export.svg
----
-Free text for developers.
-```
+<p align="center"><a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/license-MIT-2f6f4e?logo=opensourceinitiative&logoColor=white"></a> <a href=".github/CONTRIBUTING.md#badges"><img alt="clones of this repository, last seven days and all time" src="https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/outcome-factory/shipsheet/badges/clones.json&query=$.badge&label=clones&logo=github&logoColor=white"></a></p>
 
-Fields: `kind` (`feature` or `fix`), `title`, `sentence`, `picture` (an .svg), or `no-note: <why>` for a feature only a developer feels. An optional `pull: <number>` names the pull request that made the change when its merge is older than the last release's cursor (see Late notes). `src/change.mjs` reads it (`parseChangeFile`) and also the old pull request lines `Kind:`, `Title:`, `Note:`, `Picture:`, `No note:` (`parseDescription`), giving the same record. A missing or unknown field is refused with its name.
+<p align="center">Works with<br><a href="https://cursor.com"><img alt="Cursor" src="https://img.shields.io/badge/Cursor-1e1b4b?logo=cursor&logoColor=white"></a></p>
 
-## Add it to a product
+## Features
 
-In the product's folder: `node <path to shipsheet>/scripts/setup.mjs [--notes old-notes.json]`. It writes `.shipsheet/settings.json` (writing `default`, pictures `default`), `.github/workflows/shipsheet.yml` (a check job on pull requests and a release step on main, both `uses: outcome-factory/shipsheet@<the commit the command runs from>` with `mode` and `trial`) and one pointer line in `AGENTS.md` (or `CLAUDE.md` when that is the file there). It asks nothing, keeps every file that is there, says what it wrote, and a second run changes nothing. A private repository is refused with one sentence. `--notes` is a list of old notes that fills `.shipsheet/feed.json`, which the first release starts its feed from.
+Shipsheet writes the release notes of a product, one plain sentence for each change a user can feel.
 
-## Release
+<p align="center">🗒️<br><b>Notes from the change</b><br>Whoever makes a change writes its note, so no one writes them at release time.</p>
 
-`scripts/release.mjs --repo <owner/name> [--also <owner/name>] [--done ids] [--cancelled ids] [--upload] [tags]` picks the version (`src/version.mjs`: a feature raises the middle number, a fix the last), writes `release-notes.md`, the feed `notes.json`, `shipsheet.json` (`{ version, notes: [{ title, sentence, kind, from }] }`, an empty list when nothing is new) and `held.json`, and with `--upload` makes the release `v<version>` at `--target` (when it does not exist) and adds them to it. `--trial` makes the version, the notes and the files and publishes nothing. The logic is in `src/release-run.mjs`. `--also` reads a second repository's merged pull requests; a note whose `Outcome:` line names an outcome not in `--done` is held until it is done.
+<p align="center">🚀<br><b>Release each merge</b><br>Each merge that people get becomes a numbered release with its notes attached.</p>
 
-## Late notes
+<p align="center">✅<br><b>Bad notes never ship</b><br>A note that is too long, full of jargon or a repeat fails its pull request.</p>
 
-A change file with `kind: feature`, a note and `pull: <number>` is a late note: the next release announces it once, even when that merge is older than the cursor of the last release. The release reads these files in `.shipsheet/changes/` (`readLate` in `src/release-run.mjs`); a note whose title or line the feed or the held notes already hold is left out, so each is announced once. The same note from two changes counts once. This repository uses it for its own three features (the release step, the setup command and the settings file), with their pictures in `.github/notes/`; `src/own-notes.test.mjs` runs a trial release on this tree and reads 3 entries in `notes.json`.
+<p align="center">🎨<br><b>Your words, your pictures</b><br>Keep the default style, bring your own, or turn pictures off.</p>
 
-## Status
+<p align="center">🔒<br><b>Private stays private</b><br>A note that holds a private word stops the release before it goes out.</p>
 
-`.github/workflows/status.yml` runs on each merge to main and once a day. It runs `scripts/status.mjs` and writes `status.json` on the branch `status`: `{ writtenAt, lines: { <name>: { value, items: [{ name, ok }] } } }`. A line whose part fails has `value` 0, no items and an `error`. The job keeps every line it does not own. Add a line by adding a function to `LINES` in `src/status.mjs`. `setupTests` runs the four cases of the setup command (first change, files kept, second run, private refused); `value` is how many passed. `pastNotes` replays the 51 notes saved in `src/fixtures/past-notes.json`; `value` is how many came out equal.
+<p align="center">📊<br><b>Numbers that hold</b><br>A published status file counts every check Shipsheet runs on itself.</p>
 
-## Checking a change
+## In action
 
-`src/check.mjs` (`checkChange`) checks one pull request with no import from the engine. Each rule gives `pass`, `fail` or `skipped`, and a failed rule gives one plain sentence that names the rule and the fix:
+Shipsheet made [release v0.8.0](https://github.com/outcome-factory/shipsheet/releases/tag/v0.8.0) of itself from three change files. The release reads:
 
-- `change-file`: a pull request that changes shipped files needs a change file. Bot pull requests, and pull requests that change only files in the not-shipped list, need none.
-- `change-fields`: the change file reads and holds the fields it needs.
-- `wording`: a feature people see has a title of 2 to 6 words and one active sentence of at most 25 words, with no developer term.
-- `title-unique`: no title repeats one already in the notes feed.
-- `picture`: the picture is a still .svg whose smallest text is at least 10 px at 1440, 1000 and 700 px.
-- `private-words`: no private word is in the text. The caller passes the word list, read from a repository secret and never kept in a file. A message never shows the word. With no list the rule is left out, with no warning. A product that passes a list keeps the rule, and the release step stops when a merged note holds a listed word.
+> **Release on every merge.** The release step makes a new release each time work joins your product, and adds its note to your feed.
+>
+> **Set up Shipsheet in one command.** Run scripts/setup.mjs once and your product gets its settings file, change check and release step, with nothing to copy by hand.
+>
+> **Pick your note style.** Set the writing and picture style of your notes once, in the settings file.
 
-## Running the check in the gate
+The full text is kept in [the release example](docs/examples/release-v0.8.0.md).
 
-`src/run.mjs` runs `checkChange` on a pull request in the `gate` workflow (step after the tests). It reads the pull request event, the files changed against the base, the change file and its picture, and the titles already in `.shipsheet/changes/` on the base. A failed rule is an error line with its plain sentence; a skipped rule is a notice.
+## Fit
 
-- Not shipped: `.shipsheet/not-shipped` lists the globs (one a line, `#` for a comment) that need no change file.
-- Private words: the repository secret `SHIPSHEET_PRIVATE_WORDS`, one word a line, given to the step as an environment value. It is never kept in a file and a message never shows a word. A product that sets no list skips the rule with no warning. Private words are checked before the push, by the push screen on the machine that pushes, and not in GitHub; this repository keeps no word list in GitHub.
+Use it when:
 
-## The GitHub step
+- Your product has users who read "what's new", not commit logs.
+- Your changes reach main through pull requests.
+- You want every release note checked before it ships.
 
-`action.yml` at the root runs Shipsheet as a step of a product's own jobs. Pin it to a commit:
+Look elsewhere when:
 
-```yaml
-- uses: <owner>/shipsheet@<full commit>
-  with:
-    mode: check      # a pull request: checks its change file (give private-words from a secret)
-```
+- You need a changelog built from commit messages: try [release-please](https://github.com/googleapis/release-please) or [semantic-release](https://github.com/semantic-release/semantic-release).
+- You publish many packages from one repository: try [changesets](https://github.com/changesets/changesets).
 
-```yaml
-- uses: <owner>/shipsheet@<full commit>
-  with:
-    mode: release    # a merge to main: picks the version, makes the release, adds notes.json, shipsheet.json and held.json
-    trial: false     # true: makes the version, the notes and the files and publishes nothing
-```
+It needs only the default token of your repository, and a public repository: a private one is refused. Add the action to your product with one setup script, as [the add-it guide](docs/guides/add-to-a-product.md) says, and switch styles or turn pictures off with [the style guide](docs/guides/choose-a-style.md).
 
-Release mode needs only the default token of the repository (`contents: write`). A merge that changes only files in `.shipsheet/not-shipped`, or that brings no new change, makes no release. When the repository has no release yet, the step makes one release for each merged pull request, oldest first, so the feed starts with its own history. Each release holds `notes.json`, `shipsheet.json`, `held.json` and `cursor.json` (the time of the newest merge it covers; the next release counts merges after it). The default token cannot tag every old commit: the release then points at the tip of the default branch and the cursor keeps the order right. This repository uses it from its own checkout (`uses: ./`): the `gate` workflow checks each pull request and `.github/workflows/release.yml` releases each merge; run that workflow by hand with trial on to see a version and notes without publishing.
+## How it compares
 
-## Style
+| | [Shipsheet](https://github.com/outcome-factory/shipsheet) | [release-please](https://github.com/googleapis/release-please) | [changesets](https://github.com/changesets/changesets) | [semantic-release](https://github.com/semantic-release/semantic-release) |
+|---|---|---|---|---|
+| Input | Change file | Commits | Change files | Commits |
+| Pictures | ✅ | ❌ | ❌ | ❌ |
+| Installation | Action | npm | npm | npm |
 
-`.shipsheet/settings.json` picks the style: `{ "writing": "default" | "<path of an own guide>", "pictures": "default" | "<path of an own guide>" | "off" }`. A missing file means both `default`. The default guides are `src/styles/writing.md` and `src/styles/pictures.md`; an own guide is Markdown with one json block of limits that code reads (`src/style.mjs`):
+## Security and limits
 
-- writing: `titleWords` (fewest and most), `sentenceWords`, `bannedWords`.
-- pictures: `minTextPx`, `viewports`, `cardWidth` (a width for each viewport), `colours` (allowed `#rrggbb` list, or `null`).
+No credential beyond the default token of your repository, with write access to its releases. The checks run in your own workflow, and no model is called.
 
-The active style gives the limits of the `wording` and `picture` rules and of the release. With pictures `off`, a feature needs no picture, the check and the release pass without one, and no note carries one. Fixed in every style: the kind, a title and a sentence on a feature people see, no private words, no repeated title. A settings file that cannot be read fails the check with the `style` rule.
+- ❌ reads your source code: it opens the change files, the notes and the pull request text
+- ❌ sends a file anywhere but your own release
+- ❌ updates itself: you pin it to a commit
+- ❌ names a private word: the list comes from a secret, and a message never shows a word
+- ❌ sends telemetry
 
-The status line `styleTests` (`src/styletests.mjs`) has 6 items, one for each mix of writing (`default`, `own`) and pictures (`default`, `own`, `off`); an item is `ok` when a change made under that mix passes the check and comes out as a note in a release. `value` is how many are `ok`.
+By default, a repository with no release yet gets one release for each merged pull request, oldest first. A trial run makes the version and the notes and publishes nothing, and pictures set to off drop the picture from every note.
