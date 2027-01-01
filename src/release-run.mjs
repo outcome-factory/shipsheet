@@ -6,7 +6,7 @@ import { buildRelease } from './notes.mjs';
 import { shippedFiles } from './check.mjs';
 
 export const OUTCOME = /^[A-Z][A-Z0-9]*-\d+$/;
-export const ASSETS = ['notes.json', 'shipsheet.json', 'held.json'];
+export const ASSETS = ['notes.json', 'shipsheet.json', 'held.json', 'cursor.json'];
 
 // The outcome a change belongs to, from its "Outcome: <id>" line, or null (announced at once).
 export function outcomeOf(body) {
@@ -35,7 +35,9 @@ export const releasedTags = (repo, gh) => JSON.parse(gh(['release', 'list', '--r
 
 // Plans one release: the version, the text, the feeds. Reads GitHub, writes nothing.
 // upto: only pull requests merged up to this time (ISO) count; date: the day on the notes.
-export function planRelease({ repo, also = [], tags, done = [], cancelled = [], upto = null, date, gh }) {
+// A release keeps a cursor, cursor.json { upto, target }: the time of the newest merge it covers. The next release counts merges after it.
+// (The default token cannot tag every old commit, so the tag may sit later than the cursor; the cursor is what counts.)
+export function planRelease({ repo, also = [], tags, done = [], cancelled = [], upto = null, target = null, date, gh }) {
   const tag = newestTag(tags);
   let feed = null, held = [], since = '', tagSha = null;
   if (tag) {
@@ -43,6 +45,7 @@ export function planRelease({ repo, also = [], tags, done = [], cancelled = [], 
     tagSha = c.sha; since = c.since;
     const assets = JSON.parse(gh(['release', 'view', `v${tag}`, '--repo', repo, '--json', 'assets'])).assets.map(a => a.name);
     const asset = name => (assets.includes(name) ? JSON.parse(gh(['release', 'download', `v${tag}`, '--repo', repo, '--pattern', name, '--output', '-'])) : null);
+    since = asset('cursor.json')?.upto ?? since;
     feed = asset('notes.json');
     held = asset('held.json')?.held ?? [];
   }
@@ -50,7 +53,9 @@ export function planRelease({ repo, also = [], tags, done = [], cancelled = [], 
   for (const r of [repo, ...also]) changes.push(...mergedPulls(r, since, gh, r === repo ? tagSha : null, upto).map(p => changeOf(p, r)));
   const version = nextVersion(tags, changes.map(c => c.kind), '0.1.0');
   const states = Object.fromEntries([...done.map(i => [i, 'done']), ...cancelled.map(i => [i, 'cancelled'])]);
-  return { version, changes: changes.length, ...buildRelease({ version, date: date ?? new Date().toISOString().slice(0, 10), changes, feed, held, states }) };
+  const newest = changes.map(c => c.merged).filter(Boolean).sort().at(-1);
+  const cursor = { upto: upto ?? newest ?? since, target };
+  return { version, cursor, changes: changes.length, ...buildRelease({ version, date: date ?? new Date().toISOString().slice(0, 10), changes, feed, held, states }) };
 }
 
 // Writes the four files of a plan with write(name, text).
@@ -59,6 +64,7 @@ export function writeRelease(r, write) {
   write('notes.json', `${JSON.stringify(r.feed, null, 1)}\n`);
   write('shipsheet.json', `${JSON.stringify(r.shipsheet, null, 1)}\n`);
   write('held.json', `${JSON.stringify({ held: r.held }, null, 1)}\n`);
+  write('cursor.json', `${JSON.stringify(r.cursor, null, 1)}\n`);
 }
 
 // Makes the release on GitHub at a commit and adds the feeds to it. A release that already exists is kept and only gets the files.
@@ -66,13 +72,17 @@ export function publish({ repo, version, target, gh }) {
   const tag = `v${version}`;
   let exists = true;
   try { gh(['release', 'view', tag, '--repo', repo, '--json', 'tagName']); } catch { exists = false; }
-  if (!exists) gh(['release', 'create', tag, '--repo', repo, '--title', tag, '--notes-file', 'release-notes.md', ...(target ? ['--target', target] : [])]);
+  if (!exists) {
+    const create = extra => gh(['release', 'create', tag, '--repo', repo, '--title', tag, '--notes-file', 'release-notes.md', ...extra]);
+    // The default token may not tag an old commit; the release then takes the tip of the default branch.
+    try { create(target ? ['--target', target] : []); } catch (e) { if (!target) throw e; create([]); }
+  }
   gh(['release', 'upload', tag, ...ASSETS, '--repo', repo, '--clobber']);
 }
 
 // One release. trial: make the version, the notes and the files, and publish nothing. skipEmpty: publish nothing when no change is new.
 export function release({ repo, also, done, cancelled, tags, upto, date, target, trial = false, upload = false, skipEmpty = false, gh, write }) {
-  const r = planRelease({ repo, also, tags: tags ?? releasedTags(repo, gh), done, cancelled, upto, date, gh });
+  const r = planRelease({ repo, also, tags: tags ?? releasedTags(repo, gh), done, cancelled, upto, target, date, gh });
   writeRelease(r, write);
   if (!trial && upload && !(skipEmpty && r.changes === 0)) publish({ repo, version: r.version, target, gh });
   return r;
