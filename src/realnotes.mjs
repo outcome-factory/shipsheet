@@ -1,7 +1,8 @@
 // The status line `realNotes`: the newest published notes, checked again with the newest rules and the settings of their own product.
 // Products are found by looking: each public repository of the owners that holds .shipsheet/settings.json on main.
 // A note comes from a release that holds shipsheet.json. Each note is one item, named `<product>: <version> <title>`, with the broken
-// rules in plain words after it. `value` is how many notes break a rule. A note that could not be read is left out of `items`.
+// rules in plain words after it. `value` is how many notes break a rule. A note whose check throws is an item with ok false and the fault in words.
+// A note's picture is a repository path, or a full address (https://raw.githubusercontent.com/<repo>/<ref>/<path>); the file is read at that address.
 // The private word rule needs a word list that only the product holds, so it does not run here (`notice` says so).
 // `gh(args) -> text` is given by the caller and throws when the call fails, so the line runs on a fake in tests.
 import { loadStyle, SETTINGS_FILE, StyleError } from './style.mjs';
@@ -51,6 +52,12 @@ function readRelease(repo, rel, gh, out) {
 }
 
 // Checks one note with the rules of its own product. Returns the broken rules as plain sentences.
+// Where a picture lives: { repo, path, ref }. A full raw address names its own repository and ref.
+export function pictureAt(note) {
+  const m = /^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/([^/]+)\/(.+)$/.exec(note.picture);
+  return m ? { repo: m[1], ref: m[2], path: m[3] } : { repo: note.repo, ref: note.tag, path: note.picture };
+}
+
 export function checkNote(note, gh) {
   const repoRead = p => fileAt(note.repo, p, 'main', gh);
   let style;
@@ -62,7 +69,8 @@ export function checkNote(note, gh) {
   if (style.pictures !== 'off' && rec.kind === 'feature') {
     if (!note.picture) bad.push({ status: 'fail', message: 'Rule picture: the note has no picture; add one, or set pictures to off.' });
     else {
-      const svg = fileAt(note.repo, note.picture, note.tag, gh);
+      const at = pictureAt(note);
+      const svg = fileAt(at.repo, at.path, at.ref, gh);
       bad.push(svg == null ? { status: 'fail', message: 'Rule picture: the picture file is not in the repository at the release; the note shows no picture.' } : rulePicture(rec, svg, style.pictures));
     }
   }
@@ -75,7 +83,7 @@ export function realNotes({ gh, owners, home, limit = NEWEST } = {}) {
   const items = [];
   for (const note of all.slice(0, limit)) {
     let broken;
-    try { broken = checkNote(note, gh); } catch { continue; }
+    try { broken = checkNote(note, gh); } catch (e) { broken = [`The note could not be checked: ${String(e?.message ?? e).split('\n')[0]}`]; }
     const base = `${note.repo.split('/').pop()}: ${note.version} ${note.title}`;
     items.push({ name: broken.length ? `${base} - ${broken.join(' ')}` : base, ok: !broken.length });
   }

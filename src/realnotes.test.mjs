@@ -77,12 +77,24 @@ test('realNotes: with pictures off, a note without a picture is no fault', () =>
   assert.equal(realNotes({ gh: fake({ 'outcome-factory/alpha': bare('{}') }), owners: OWN, home: null }).value, 1);
 });
 
-test('realNotes: a note that could not be read is left out, never marked ok', () => {
+test('realNotes: a note whose check throws is an item with ok false and its fault', () => {
   const inner = fake({ 'outcome-factory/alpha': product() });
   const gh = a => { if (a[0] === 'api' && a[1].includes('a.svg')) throw new Error('network down'); return inner(a); };
   const r = realNotes({ gh, owners: OWN, home: null });
-  assert.deepEqual(r.items, []);
-  assert.equal(r.value, 0);
+  assert.equal(r.items.length, 1);
+  assert.equal(r.items[0].ok, false);
+  assert.match(r.items[0].name, /could not be checked: network down/);
+  assert.equal(r.value, 1);
+});
+
+test('realNotes: a picture given as a raw address at the release tag is read and checked', () => {
+  const p = product();
+  p.releases[0].feed = [entry('1.0.0', { picture: 'https://raw.githubusercontent.com/outcome-factory/alpha/v1.0.0/.github/notes/a.svg' })];
+  assert.deepEqual(realNotes({ gh: fake({ 'outcome-factory/alpha': p }), owners: OWN, home: null }).items, [{ name: 'alpha: 1.0.0 Export a board', ok: true }]);
+  const bad = product({ files: { '.github/notes/a.svg': 'not a picture' } });
+  bad.releases[0].feed = p.releases[0].feed;
+  const r = realNotes({ gh: fake({ 'outcome-factory/alpha': bad }), owners: OWN, home: null });
+  assert.match(r.items[0].name, /Rule picture/);
 });
 
 test('status: the job adds realNotes and keeps every other line', () => {
