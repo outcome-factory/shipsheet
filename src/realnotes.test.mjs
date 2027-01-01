@@ -18,7 +18,7 @@ function fake(repos) {
       return r.files[file];
     }
     const r = repos[a[a.indexOf('--repo') + 1]];
-    if (a[1] === 'list') return JSON.stringify(r.releases.map(x => ({ tagName: x.tag, publishedAt: x.date })));
+    if (a[1] === 'list') { r.maxLimit = Math.max(r.maxLimit ?? 0, Number(a[a.indexOf('--limit') + 1])); return JSON.stringify(r.releases.slice(0, Number(a[a.indexOf('--limit') + 1])).map(x => ({ tagName: x.tag, publishedAt: x.date }))); }
     const rel = r.releases.find(x => x.tag === a[2]);
     if (a[1] === 'view') return JSON.stringify({ assets: [rel.ship && { name: 'shipsheet.json' }, rel.feed && { name: 'notes.json' }].filter(Boolean) });
     return JSON.stringify(a[a.indexOf('--pattern') + 1] === 'shipsheet.json' ? rel.ship : { entries: rel.feed });
@@ -91,4 +91,20 @@ test('status: the job adds realNotes and keeps every other line', () => {
   assert.equal(out.lines.pastNotes.value, 51);
   assert.equal(out.lines.realNotes.items.length, 1);
   assert.equal(typeof LINES.realNotes, 'function');
+});
+
+const bare = i => ({ tag: `v2.${i}.0`, date: `2027-01-${String(30 - Math.min(i, 29)).padStart(2, '0')}T00:00:00Z`, ship: { version: `2.${i}.0`, notes: [] }, feed: [] });
+
+test('realNotes: reads back past the newest 10 releases to find notes', () => {
+  const old = product().releases[0];
+  const releases = [...Array.from({ length: 11 }, (_, i) => bare(i)), old];
+  const r = realNotes({ gh: fake({ 'outcome-factory/alpha': product({ releases }) }), owners: OWN, home: null });
+  assert.deepEqual(r.items, [{ name: 'alpha: 1.0.0 Export a board', ok: true }]);
+});
+
+test('realNotes: stops at 100 releases for each product', () => {
+  const repos = { 'outcome-factory/alpha': product({ releases: Array.from({ length: 150 }, (_, i) => bare(i)) }) };
+  const r = realNotes({ gh: fake(repos), owners: OWN, home: null });
+  assert.equal(r.items.length, 0);
+  assert.equal(repos['outcome-factory/alpha'].maxLimit, 100);
 });

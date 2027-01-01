@@ -9,6 +9,7 @@ import { findProducts } from './realreleases.mjs';
 import { ruleWording, ruleTitleUnique, rulePicture } from './check.mjs';
 
 export const NEWEST = 10;
+export const MAX_RELEASES = 100;
 export const NOTICE = 'The private word rule did not run: its word list is a secret that only each product holds.';
 
 const missing = e => /\b404\b|not found/i.test(String(e?.message ?? e) + String(e?.stderr ?? ''));
@@ -19,23 +20,34 @@ export function fileAt(repo, path, ref, gh) {
   try { return gh(['api', `repos/${repo}/contents/${path}?ref=${ref}`, ...RAW]); } catch (e) { if (missing(e)) return null; throw e; }
 }
 
-// The notes of the newest releases of one product: { repo, version, date, title, sentence, kind, picture, feed, tag }.
+// The notes of one product, newest release first: { repo, version, date, title, sentence, kind, picture, feed, tag }.
+// Most releases hold no notes, so it reads back page by page (the list grows 10, 20, 40 ... releases, each release read once)
+// until it holds `limit` notes or the releases run out, and never reads past MAX_RELEASES releases.
 export function notesOf(repo, gh, limit = NEWEST) {
-  const releases = JSON.parse(gh(['release', 'list', '--repo', repo, '--json', 'tagName,publishedAt', '--limit', String(limit)]));
   const out = [];
-  for (const rel of releases) {
-    const assets = JSON.parse(gh(['release', 'view', rel.tagName, '--repo', repo, '--json', 'assets'])).assets.map(a => a.name);
-    if (!assets.includes('shipsheet.json')) continue;
-    const get = name => (assets.includes(name) ? JSON.parse(gh(['release', 'download', rel.tagName, '--repo', repo, '--pattern', name, '--output', '-'])) : null);
-    const ship = get('shipsheet.json');
-    const feed = get('notes.json')?.entries ?? [];
-    for (const [i, n] of (ship?.notes ?? []).entries()) {
-      const version = ship.version ?? rel.tagName.replace(/^v/, '');
-      const entry = feed.find(e => e.version === version && e.title === n.title);
-      out.push({ repo, tag: rel.tagName, version, date: rel.publishedAt, order: i, title: n.title, sentence: n.sentence, kind: n.kind ?? 'feature', picture: entry?.picture ?? null, feed });
-    }
+  let seen = 0, size = NEWEST;
+  for (;;) {
+    size = Math.min(size, MAX_RELEASES);
+    const releases = JSON.parse(gh(['release', 'list', '--repo', repo, '--json', 'tagName,publishedAt', '--limit', String(size)])).slice(0, size);
+    for (const rel of releases.slice(seen)) readRelease(repo, rel, gh, out);
+    const more = releases.length >= size && size < MAX_RELEASES;
+    seen = releases.length;
+    if (out.length >= limit || !more) return out;
+    size *= 2;
   }
-  return out;
+}
+
+function readRelease(repo, rel, gh, out) {
+  const assets = JSON.parse(gh(['release', 'view', rel.tagName, '--repo', repo, '--json', 'assets'])).assets.map(a => a.name);
+  if (!assets.includes('shipsheet.json')) return;
+  const get = name => (assets.includes(name) ? JSON.parse(gh(['release', 'download', rel.tagName, '--repo', repo, '--pattern', name, '--output', '-'])) : null);
+  const ship = get('shipsheet.json');
+  const feed = get('notes.json')?.entries ?? [];
+  for (const [i, n] of (ship?.notes ?? []).entries()) {
+    const version = ship.version ?? rel.tagName.replace(/^v/, '');
+    const entry = feed.find(e => e.version === version && e.title === n.title);
+    out.push({ repo, tag: rel.tagName, version, date: rel.publishedAt, order: i, title: n.title, sentence: n.sentence, kind: n.kind ?? 'feature', picture: entry?.picture ?? null, feed });
+  }
 }
 
 // Checks one note with the rules of its own product. Returns the broken rules as plain sentences.
