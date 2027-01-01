@@ -1,0 +1,94 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { realNotes, NOTICE } from './realnotes.mjs';
+import { buildStatus, LINES } from './status.mjs';
+
+const GOOD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200"><text x="5" y="50" font-size="40">Board</text></svg>';
+const notFound = () => new Error('gh: Not Found (HTTP 404)');
+
+// A made-up GitHub: repos = { 'owner/name': { settings, files, releases: [{ tag, date, ship, feed }] } }.
+function fake(repos) {
+  return a => {
+    if (a[0] === 'repo') return JSON.stringify(Object.keys(repos).filter(r => r.startsWith(`${a[2]}/`)).map(nameWithOwner => ({ nameWithOwner })));
+    if (a[0] === 'api') {
+      const file = /contents\/(.+)\?ref=/.exec(a[1])[1];
+      const r = repos[/^repos\/([^/]+\/[^/]+)\//.exec(a[1])[1]];
+      if (file === '.shipsheet/settings.json') { if (r.settings == null) throw notFound(); return r.settings; }
+      if (r.files?.[file] == null) throw notFound();
+      return r.files[file];
+    }
+    const r = repos[a[a.indexOf('--repo') + 1]];
+    if (a[1] === 'list') return JSON.stringify(r.releases.map(x => ({ tagName: x.tag, publishedAt: x.date })));
+    const rel = r.releases.find(x => x.tag === a[2]);
+    if (a[1] === 'view') return JSON.stringify({ assets: [rel.ship && { name: 'shipsheet.json' }, rel.feed && { name: 'notes.json' }].filter(Boolean) });
+    return JSON.stringify(a[a.indexOf('--pattern') + 1] === 'shipsheet.json' ? rel.ship : { entries: rel.feed });
+  };
+}
+
+const note = (o = {}) => ({ title: 'Export a board', sentence: 'Export a board as CSV from its menu.', kind: 'feature', from: 'o/p', ...o });
+const entry = (version, o = {}) => ({ version, date: '2027-01-01', title: 'Export a board', sentence: 'Export a board as CSV from its menu.', picture: '.github/notes/a.svg', ...o });
+const product = (over = {}) => ({
+  settings: '{}', files: { '.github/notes/a.svg': GOOD },
+  releases: [{ tag: 'v1.0.0', date: '2027-01-01T00:00:00Z', ship: { version: '1.0.0', notes: [note()] }, feed: [entry('1.0.0')] }], ...over,
+});
+const OWN = ['outcome-factory'];
+
+test('realNotes: one named item for each note read, and a clean note is ok', () => {
+  const gh = fake({ 'outcome-factory/alpha': product(), 'outcome-factory/plain': { settings: null, releases: [] } });
+  const r = realNotes({ gh, owners: OWN });
+  assert.deepEqual(r.items, [{ name: 'alpha: 1.0.0 Export a board', ok: true }]);
+  assert.equal(r.value, 0);
+  assert.equal(r.notice, NOTICE);
+});
+
+test('realNotes: keeps the newest 10 across products', () => {
+  const rel = (major, i) => {
+    const version = `${major}.${i}.0`, title = `Export sheet ${major} ${i}`;
+    return { tag: `v${version}`, date: `2027-0${major}-${String(i + 1).padStart(2, '0')}T00:00:00Z`, ship: { version, notes: [note({ title })] }, feed: [entry(version, { title })] };
+  };
+  const gh = fake({
+    'outcome-factory/a': product({ releases: Array.from({ length: 8 }, (_, i) => rel(1, i)) }),
+    'other-owner/b': product({ releases: Array.from({ length: 6 }, (_, i) => rel(2, i)) }),
+  });
+  const r = realNotes({ gh, owners: ['outcome-factory', 'other-owner'] });
+  assert.equal(r.items.length, 10);
+  assert.match(r.items[0].name, /^b: 2\.5\.0/);
+  assert.equal(r.items.filter(i => i.name.startsWith('b:')).length, 6);
+});
+
+test('realNotes: a repeated title shows as 1', () => {
+  const p = product();
+  p.releases[0].ship.version = '1.1.0'; p.releases[0].feed = [entry('1.1.0'), entry('1.0.0')];
+  const r = realNotes({ gh: fake({ 'outcome-factory/alpha': p }), owners: OWN });
+  assert.equal(r.value, 1);
+  assert.equal(r.items[0].ok, false);
+  assert.match(r.items[0].name, /^alpha: 1\.1\.0 Export a board - Rule title-unique/);
+});
+
+test('realNotes: an unreadable picture shows as 1', () => {
+  const r = realNotes({ gh: fake({ 'outcome-factory/alpha': product({ files: { '.github/notes/a.svg': 'not a picture' } }) }), owners: OWN });
+  assert.equal(r.value, 1);
+  assert.match(r.items[0].name, /Rule picture/);
+});
+
+test('realNotes: with pictures off, a note without a picture is no fault', () => {
+  const bare = settings => { const p = product({ settings }); p.releases[0].feed = [entry('1.0.0', { picture: undefined })]; return p; };
+  assert.equal(realNotes({ gh: fake({ 'outcome-factory/alpha': bare('{"pictures":"off"}') }), owners: OWN }).value, 0);
+  assert.equal(realNotes({ gh: fake({ 'outcome-factory/alpha': bare('{}') }), owners: OWN }).value, 1);
+});
+
+test('realNotes: a note that could not be read is left out, never marked ok', () => {
+  const inner = fake({ 'outcome-factory/alpha': product() });
+  const gh = a => { if (a[0] === 'api' && a[1].includes('a.svg')) throw new Error('network down'); return inner(a); };
+  const r = realNotes({ gh, owners: OWN });
+  assert.deepEqual(r.items, []);
+  assert.equal(r.value, 0);
+});
+
+test('status: the job adds realNotes and keeps every other line', () => {
+  const lines = { realNotes: () => realNotes({ gh: fake({ 'outcome-factory/alpha': product() }), owners: OWN }) };
+  const out = buildStatus({ lines: { pastNotes: { value: 51, items: [] } } }, new Date(0), lines);
+  assert.equal(out.lines.pastNotes.value, 51);
+  assert.equal(out.lines.realNotes.items.length, 1);
+  assert.equal(typeof LINES.realNotes, 'function');
+});

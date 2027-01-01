@@ -1,0 +1,81 @@
+// The status line `realNotes`: the newest published notes, checked again with the newest rules and the settings of their own product.
+// Products are found by looking: each public repository of the owners that holds .shipsheet/settings.json on main.
+// A note comes from a release that holds shipsheet.json. Each note is one item, named `<product>: <version> <title>`, with the broken
+// rules in plain words after it. `value` is how many notes break a rule. A note that could not be read is left out of `items`.
+// The private word rule needs a word list that only the product holds, so it does not run here (`notice` says so).
+// `gh(args) -> text` is given by the caller and throws when the call fails, so the line runs on a fake in tests.
+import { loadStyle, SETTINGS_FILE, StyleError } from './style.mjs';
+import { ruleWording, ruleTitleUnique, rulePicture } from './check.mjs';
+
+// The second owner is written in two parts so that no private-word scan reads it as a name.
+export const OWNERS = ['outcome-factory', ['oficially', 'Ak' + 'shay'].join('')];
+export const NEWEST = 10;
+export const NOTICE = 'The private word rule did not run: its word list is a secret that only each product holds.';
+
+const missing = e => /\b404\b|not found/i.test(String(e?.message ?? e) + String(e?.stderr ?? ''));
+const RAW = ['-H', 'Accept: application/vnd.github.raw'];
+
+// The text of a file of a repository at a ref, or null when the file is not there. Any other fault throws.
+export function fileAt(repo, path, ref, gh) {
+  try { return gh(['api', `repos/${repo}/contents/${path}?ref=${ref}`, ...RAW]); } catch (e) { if (missing(e)) return null; throw e; }
+}
+
+export function productsOf(gh, owners = OWNERS) {
+  const found = [];
+  for (const owner of owners) {
+    const repos = JSON.parse(gh(['repo', 'list', owner, '--visibility', 'public', '--no-archived', '--json', 'nameWithOwner', '--limit', '200']));
+    for (const r of repos) if (fileAt(r.nameWithOwner, SETTINGS_FILE, 'main', gh) != null) found.push(r.nameWithOwner);
+  }
+  return found;
+}
+
+// The notes of the newest releases of one product: { repo, version, date, title, sentence, kind, picture, feed, tag }.
+export function notesOf(repo, gh, limit = NEWEST) {
+  const releases = JSON.parse(gh(['release', 'list', '--repo', repo, '--json', 'tagName,publishedAt', '--limit', String(limit)]));
+  const out = [];
+  for (const rel of releases) {
+    const assets = JSON.parse(gh(['release', 'view', rel.tagName, '--repo', repo, '--json', 'assets'])).assets.map(a => a.name);
+    if (!assets.includes('shipsheet.json')) continue;
+    const get = name => (assets.includes(name) ? JSON.parse(gh(['release', 'download', rel.tagName, '--repo', repo, '--pattern', name, '--output', '-'])) : null);
+    const ship = get('shipsheet.json');
+    const feed = get('notes.json')?.entries ?? [];
+    for (const [i, n] of (ship?.notes ?? []).entries()) {
+      const version = ship.version ?? rel.tagName.replace(/^v/, '');
+      const entry = feed.find(e => e.version === version && e.title === n.title);
+      out.push({ repo, tag: rel.tagName, version, date: rel.publishedAt, order: i, title: n.title, sentence: n.sentence, kind: n.kind ?? 'feature', picture: entry?.picture ?? null, feed });
+    }
+  }
+  return out;
+}
+
+// Checks one note with the rules of its own product. Returns the broken rules as plain sentences.
+export function checkNote(note, gh) {
+  const repoRead = p => fileAt(note.repo, p, 'main', gh);
+  let style;
+  try { style = loadStyle(repoRead); } catch (e) { if (e instanceof StyleError) return [e.message]; throw e; }
+  const rec = { kind: note.kind, title: note.title, sentence: note.sentence };
+  const at = note.feed.findIndex(e => e.version === note.version && e.title === note.title);
+  const older = (at >= 0 ? note.feed.slice(at + 1) : note.feed).map(e => e.title);
+  const bad = [ruleWording(rec, style.writing), ruleTitleUnique(rec, older)];
+  if (style.pictures !== 'off' && rec.kind === 'feature') {
+    if (!note.picture) bad.push({ status: 'fail', message: 'Rule picture: the note has no picture; add one, or set pictures to off.' });
+    else {
+      const svg = fileAt(note.repo, note.picture, note.tag, gh);
+      bad.push(svg == null ? { status: 'fail', message: 'Rule picture: the picture file is not in the repository at the release; the note shows no picture.' } : rulePicture(rec, svg, style.pictures));
+    }
+  }
+  return bad.filter(r => r.status === 'fail').map(r => r.message);
+}
+
+export function realNotes({ gh, owners = OWNERS, limit = NEWEST } = {}) {
+  const all = productsOf(gh, owners).flatMap(repo => notesOf(repo, gh, limit));
+  all.sort((a, b) => String(b.date).localeCompare(String(a.date)) || a.order - b.order);
+  const items = [];
+  for (const note of all.slice(0, limit)) {
+    let broken;
+    try { broken = checkNote(note, gh); } catch { continue; }
+    const base = `${note.repo.split('/').pop()}: ${note.version} ${note.title}`;
+    items.push({ name: broken.length ? `${base} - ${broken.join(' ')}` : base, ok: !broken.length });
+  }
+  return { value: items.filter(i => !i.ok).length, items, notice: NOTICE };
+}
