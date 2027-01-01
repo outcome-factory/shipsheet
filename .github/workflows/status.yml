@@ -17,9 +17,21 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
+      # The Readmerlin check. The action step downloads the pinned commit (the one the gate runs) and its own check is allowed to fail here:
+      # the result below is what the readme line reads. Links are checked in this run, since the gate skips them.
+      - id: rm
+        continue-on-error: true
+        uses: oficiallyAkshay/readmerlin@e21f8fcd6bee443af99f176b69aa9a48356729d3 # v1.2.0
+      - name: Read the Readmerlin result
+        run: |
+          script=$(ls "$RUNNER_WORKSPACE"/../_actions/*/readmerlin/e21f8fcd6bee443af99f176b69aa9a48356729d3/skills/readmerlin/scripts/readmerlin.mjs | head -1)
+          node "$script" check --pages --format json > "$RUNNER_TEMP/readme-check.json" || true
       - name: Write status.json
         shell: bash
-        env: { GH_TOKEN: '${{ github.token }}', SHIPSHEET_OWNERS: '${{ vars.SHIPSHEET_OWNERS }}' }
+        env:
+          GH_TOKEN: '${{ github.token }}'
+          SHIPSHEET_OWNERS: '${{ vars.SHIPSHEET_OWNERS }}'
+          README_CHECK_JSON: ${{ runner.temp }}/readme-check.json
         run: |
           git fetch origin status:refs/remotes/origin/status || true
           if git rev-parse --verify -q origin/status >/dev/null; then

@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { replay } from './replay.mjs';
 import { setupCases } from './setup.mjs';
 import { styleTests } from './styletests.mjs';
+import { readmeFromFile } from './readme.mjs';
 import { drillsLine } from './drills.mjs';
 import { realReleases, realGh } from './realreleases.mjs';
 import { realNotes } from './realnotes.mjs';
@@ -23,7 +24,7 @@ export function setupTests(items = setupCases()) {
   return { value: items.filter(i => i.ok).length, items };
 }
 
-export const LINES = { pastNotes: () => pastNotes(), styleTests: () => styleTests(), setupTests: () => setupTests(), drills: () => drillsLine(), realReleases: () => realReleases(), realNotes: () => realNotes({ gh: realGh }) };
+export const LINES = { pastNotes: () => pastNotes(), styleTests: () => styleTests(), setupTests: () => setupTests(), drills: () => drillsLine(), realReleases: () => realReleases(), realNotes: () => realNotes({ gh: realGh }), readme: () => readmeFromFile() };
 
 // existing: the parsed status.json already published (or null). Returns the new file content.
 export function buildStatus(existing, now = new Date(), lines = LINES) {
