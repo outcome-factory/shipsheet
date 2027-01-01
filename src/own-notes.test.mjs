@@ -52,7 +52,7 @@ test('a trial release on this tree gives 3 entries in notes.json, though the mer
   const feed = JSON.parse(out['notes.json']);
   assert.equal(feed.entries.length, 3);
   assert.deepEqual(feed.entries.map(e => e.title).sort(), ['Pick your note style', 'Release on every merge', 'Set up Shipsheet in one command']);
-  assert.ok(feed.entries.every(e => /^\.github\/notes\/.+\.svg$/.test(e.picture)));
+  assert.ok(feed.entries.every(e => /^https:\/\/raw\.githubusercontent\.com\/o\/r\/v0\.8\.0\/\.github\/notes\/.+\.svg$/.test(e.picture)));
   assert.equal(JSON.parse(out['shipsheet.json']).notes.length, 3);
 });
 

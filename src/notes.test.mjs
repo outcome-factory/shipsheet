@@ -55,3 +55,17 @@ test('the same note from two changes is announced once', () => {
   assert.equal(r.shipsheet.notes.length, 1);
   assert.equal(r.feed.entries.length, 1);
 });
+
+test('a picture path becomes the address of the file at the release tag, in the feed and the text', () => {
+  const r = buildRelease({ version: '1.2.0', date: '2027-01-02', repo: 'owner/repo', changes: [feat('Pic', { picture: '.github/notes/x.svg', from: 'owner/repo' })] });
+  const url = 'https://raw.githubusercontent.com/owner/repo/v1.2.0/.github/notes/x.svg';
+  assert.equal(r.feed.entries[0].picture, url);
+  assert.match(r.text, new RegExp(`\\[Picture\\]\\(${url.replace(/\./g, '\\.')}\\)`));
+});
+
+test('an address that already opens stays as it is, and a carried relative path gets the tag of its own release', () => {
+  const feed = { entries: [{ version: '1.0.0', date: '2026-12-01', title: 'Old', sentence: 'Old works.', picture: '.github/notes/old.svg' }] };
+  const r = buildRelease({ version: '1.2.0', date: '2027-01-02', repo: 'owner/repo', feed, changes: [feat('Url', { from: 'owner/repo' })] });
+  assert.equal(r.feed.entries[0].picture, 'https://example.test/Url.svg');
+  assert.equal(r.feed.entries[1].picture, 'https://raw.githubusercontent.com/owner/repo/v1.0.0/.github/notes/old.svg');
+});
