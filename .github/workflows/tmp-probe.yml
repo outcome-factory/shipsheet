@@ -7,7 +7,7 @@ jobs:
     steps:
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          for c in 93c77333acd2e96ca0baf2690e42fbaa22ad3675 5af66c86279cefb224c74ee65f4aee29f1163626; do
-            echo "== $c"
-            gh release create "probe-${c:0:7}" --repo "$GITHUB_REPOSITORY" --title probe --notes x --target "$c" && gh release delete "probe-${c:0:7}" --repo "$GITHUB_REPOSITORY" --cleanup-tag -y || true
-          done
+          echo "== no target"; gh release create probe-a --repo "$GITHUB_REPOSITORY" --title probe --notes x && gh release delete probe-a --repo "$GITHUB_REPOSITORY" --cleanup-tag -y || true
+          echo "== branch target"; gh release create probe-b --repo "$GITHUB_REPOSITORY" --title probe --notes x --target main && gh release delete probe-b --repo "$GITHUB_REPOSITORY" --cleanup-tag -y || true
+          echo "== git ref"; gh api -X POST repos/$GITHUB_REPOSITORY/git/refs -f ref=refs/tags/probe-c -f sha=$GITHUB_SHA && gh api -X DELETE repos/$GITHUB_REPOSITORY/git/refs/tags/probe-c || true
+          echo "== perms"; gh api repos/$GITHUB_REPOSITORY --jq .permissions
