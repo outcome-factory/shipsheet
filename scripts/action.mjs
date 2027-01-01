@@ -6,7 +6,7 @@
 //                 and the files and publishes nothing.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { main as check, parseList, NOT_SHIPPED_FILE } from '../src/run.mjs';
+import { main as check, parseList, parseWords, WORDS_SECRET, NOT_SHIPPED_FILE } from '../src/run.mjs';
 import { release, backfill, releasedTags, ships } from '../src/release-run.mjs';
 import { ghCli } from './release.mjs';
 
@@ -17,7 +17,7 @@ const on = v => /^(true|1|yes)$/i.test(v);
 export function runRelease({ env = {}, gh = ghCli, write = writeFileSync, files = null, log = console.log } = {}) {
   const get = (n, d = '') => (env[`INPUT_${n.toUpperCase()}`] ?? d).trim();
   const repo = get('repo'), trial = on(get('trial')), target = get('target') || null;
-  const args = { repo, also: list(get('also')), done: list(get('done')), cancelled: list(get('cancelled')), gh, write };
+  const args = { repo, also: list(get('also')), done: list(get('done')), cancelled: list(get('cancelled')), gh, write, privateWords: parseWords(env[WORDS_SECRET]) };
   const tags = releasedTags(repo, gh);
   if (!trial && !tags.some(t => /^v\d+\.\d+\.\d+$/.test(t))) {
     const made = backfill(args);
