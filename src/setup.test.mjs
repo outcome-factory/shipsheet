@@ -61,3 +61,12 @@ test('the setupTests line has 4 named items that all pass', () => {
   assert.equal(line.value, 4);
   assert.equal(setupCases().length, 4);
 });
+
+test('the first release of an empty product starts its feed from the old notes', async () => {
+  const { planRelease } = await import('./release-run.mjs');
+  const seed = { entries: [{ version: '0.1.0', date: '2026-01-01', title: 'Old thing', sentence: 'Do the old thing.' }] };
+  const gh = a => (a[0] === 'api' ? '[]' : '[]');
+  const r = planRelease({ repo: 'org/app', tags: [], date: '2027-01-01', gh, seed });
+  assert.equal(r.version, '0.1.0');
+  assert.deepEqual(r.feed.entries.map(e => e.title), ['Old thing']);
+});

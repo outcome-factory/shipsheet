@@ -19,7 +19,7 @@ export class ChangeError extends Error {
 const blank = () => ({ kind: null, title: null, sentence: null, picture: null, noNote: null, developer: '' });
 
 // Checks a record; returns it, or throws naming the field.
-export function validate(rec) {
+export function validate(rec, { pictures = true } = {}) {
   if (!rec.kind) throw new ChangeError('kind', 'missing (use feature or fix)');
   if (!KINDS.includes(rec.kind)) throw new ChangeError('kind', `unknown value "${rec.kind}" (use feature or fix)`);
   if (rec.kind === 'fix') return rec;
@@ -31,6 +31,7 @@ export function validate(rec) {
   }
   if (!rec.title) throw new ChangeError('title', 'missing (a feature needs title, sentence and picture, or no-note)');
   if (!rec.sentence) throw new ChangeError('sentence', 'missing (a feature needs title, sentence and picture, or no-note)');
+  if (!pictures) return rec;
   if (!rec.picture) throw new ChangeError('picture', 'missing (a feature needs title, sentence and picture, or no-note)');
   if (!PICTURE.test(rec.picture)) throw new ChangeError('picture', 'must be an .svg');
   return rec;
@@ -39,7 +40,8 @@ export function validate(rec) {
 const KEY = { kind: 'kind', title: 'title', sentence: 'sentence', picture: 'picture', 'no-note': 'noNote' };
 
 // A change file: "---", "key: value" lines, "---", then the text for developers.
-export function parseChangeFile(text) {
+// opts.pictures false: the style has no pictures, so a picture is neither needed nor kept.
+export function parseChangeFile(text, opts = {}) {
   const src = String(text ?? '').replace(/\r\n?/g, '\n');
   const m = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n([\s\S]*))?$/.exec(src);
   if (!m) throw new ChangeError('front matter', 'missing (the file must open with a --- block of key: value lines)');
@@ -56,11 +58,12 @@ export function parseChangeFile(text) {
     if (kv[2]) rec[KEY[key]] = kv[2];
   }
   rec.developer = (m[2] ?? '').trim();
-  return validate(rec);
+  if (opts.pictures === false) rec.picture = null;
+  return validate(rec, opts);
 }
 
 // The old description lines. Lines inside an HTML comment are ignored. A label given twice is refused.
-export function parseDescription(body) {
+export function parseDescription(body, opts = {}) {
   const text = String(body ?? '').replace(/<!--[\s\S]*?-->/g, '');
   const one = (label, key) => {
     const v = [...text.matchAll(new RegExp(`^[ \\t]*${label}:[ \\t]*(.*?)[ \\t]*\\r?$`, 'gim'))].map(x => x[1]).filter(Boolean);
@@ -75,5 +78,6 @@ export function parseDescription(body) {
   rec.sentence = one('Note', 'sentence');
   rec.picture = one('Picture', 'picture');
   rec.noNote = one('No note', 'no-note');
-  return validate(rec);
+  if (opts.pictures === false) rec.picture = null;
+  return validate(rec, opts);
 }
