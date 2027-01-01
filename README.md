@@ -58,3 +58,14 @@ Fields: `kind` (`feature` or `fix`), `title`, `sentence`, `picture` (an .svg), o
 ```
 
 Release mode needs only the default token of the repository (`contents: write`). A merge that changes only files in `.shipsheet/not-shipped`, or that brings no new change, makes no release. When the repository has no release yet, the step makes one release for each merged pull request, oldest first, so the feed starts with its own history. This repository uses it from its own checkout (`uses: ./`): the `gate` workflow checks each pull request and `.github/workflows/release.yml` releases each merge; run that workflow by hand with trial on to see a version and notes without publishing.
+
+## Style
+
+`.shipsheet/settings.json` picks the style: `{ "writing": "default" | "<path of an own guide>", "pictures": "default" | "<path of an own guide>" | "off" }`. A missing file means both `default`. The default guides are `src/styles/writing.md` and `src/styles/pictures.md`; an own guide is Markdown with one json block of limits that code reads (`src/style.mjs`):
+
+- writing: `titleWords` (fewest and most), `sentenceWords`, `bannedWords`.
+- pictures: `minTextPx`, `viewports`, `cardWidth` (a width for each viewport), `colours` (allowed `#rrggbb` list, or `null`).
+
+The active style gives the limits of the `wording` and `picture` rules and of the release. With pictures `off`, a feature needs no picture, the check and the release pass without one, and no note carries one. Fixed in every style: the kind, a title and a sentence on a feature people see, no private words, no repeated title. A settings file that cannot be read fails the check with the `style` rule.
+
+The status line `styleTests` (`src/styletests.mjs`) has 6 items, one for each mix of writing (`default`, `own`) and pictures (`default`, `own`, `off`); an item is `ok` when a change made under that mix passes the check and comes out as a note in a release. `value` is how many are `ok`.
