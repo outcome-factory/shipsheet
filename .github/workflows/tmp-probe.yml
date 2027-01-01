@@ -1,0 +1,13 @@
+name: tmp-probe
+on: push
+permissions: { contents: write }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          for c in 93c77333acd2e96ca0baf2690e42fbaa22ad3675 5af66c86279cefb224c74ee65f4aee29f1163626; do
+            echo "== $c"
+            gh release create "probe-${c:0:7}" --repo "$GITHUB_REPOSITORY" --title probe --notes x --target "$c" && gh release delete "probe-${c:0:7}" --repo "$GITHUB_REPOSITORY" --cleanup-tag -y || true
+          done
