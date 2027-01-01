@@ -1,0 +1,22 @@
+name: release
+# Each merge to main that people get makes a release with Shipsheet's own action, from this checkout.
+# Run it by hand with trial on to see the version and the notes without publishing anything.
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+    inputs:
+      trial: { description: 'Publish nothing', type: boolean, default: true }
+permissions: { contents: write }
+concurrency: { group: release, cancel-in-progress: false }
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - uses: ./
+        with:
+          mode: release
+          trial: ${{ github.event_name == 'workflow_dispatch' && inputs.trial || 'false' }}
+          token: ${{ github.token }}

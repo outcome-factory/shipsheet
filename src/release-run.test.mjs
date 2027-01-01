@@ -1,0 +1,96 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { release, backfill, planRelease, ships } from './release-run.mjs';
+import { runRelease } from '../scripts/action.mjs';
+
+const fix = { number: 1, merged_at: '2027-01-01T08:00:00Z', updated_at: '2027-01-01T08:00:00Z', merge_commit_sha: 'c1', body: 'Kind: fix\n' };
+const feat = { number: 2, merged_at: '2027-01-01T09:00:00Z', updated_at: '2027-01-01T09:00:00Z', merge_commit_sha: 'c2', body: 'Kind: feature\nTitle: Export a board\nNote: Export a board as CSV from its menu.\nPicture: .github/notes/a.svg\n' };
+const dev = { number: 3, merged_at: '2027-01-01T10:00:00Z', updated_at: '2027-01-01T10:00:00Z', merge_commit_sha: 'c3', body: 'Kind: feature\nNo note: developers only\n' };
+
+// A fake GitHub: pull requests, releases with their files, and a log of every call.
+function fake(prs) {
+  const releases = new Map(), log = [];
+  const commit = { c1: '2027-01-01T08:00:00Z', c2: '2027-01-01T09:00:00Z', c3: '2027-01-01T10:00:00Z' };
+  const gh = a => {
+    log.push(a.join(' '));
+    const [cmd, sub] = a;
+    const flag = n => a[a.indexOf(n) + 1];
+    if (cmd === 'api' && /\/pulls\?/.test(sub)) return JSON.stringify(prs);
+    if (cmd === 'api' && /\/commits\/v/.test(sub)) {
+      const rel = releases.get(sub.split('/commits/')[1]);
+      return JSON.stringify({ sha: rel.target, since: commit[rel.target] });
+    }
+    if (cmd === 'release' && sub === 'list') return JSON.stringify([...releases.keys()].map(tagName => ({ tagName })));
+    if (cmd === 'release' && sub === 'view') {
+      const rel = releases.get(a[2]);
+      if (!rel) throw new Error('release not found');
+      return JSON.stringify({ tagName: a[2], assets: Object.keys(rel.files).map(name => ({ name })) });
+    }
+    if (cmd === 'release' && sub === 'download') return releases.get(a[2]).files[flag('--pattern')];
+    if (cmd === 'release' && sub === 'create') { releases.set(a[2], { target: flag('--target'), files: {} }); return ''; }
+    if (cmd === 'release' && sub === 'upload') { for (const n of a.slice(3, 6)) releases.get(a[2]).files[n] = files[n]; return ''; }
+    throw new Error(`unexpected gh call: ${a.join(' ')}`);
+  };
+  const files = {};
+  const write = (n, t) => { files[n] = t; };
+  return { gh, write, releases, log, files };
+}
+
+test('trial release gives a version and notes and publishes nothing', () => {
+  const f = fake([fix, feat]);
+  f.releases.set('v0.3.1', { target: 'c1', files: {} });
+  const r = release({ repo: 'o/r', trial: true, upload: true, gh: f.gh, write: f.write, target: 'c2' });
+  assert.equal(r.version, '0.4.0');
+  assert.match(f.files['release-notes.md'], /Export a board/);
+  assert.equal(JSON.parse(f.files['shipsheet.json']).notes.length, 1);
+  assert.deepEqual(f.log.filter(l => /release (create|upload)/.test(l)), []);
+  assert.deepEqual([...f.releases.keys()], ['v0.3.1']);
+});
+
+test('action trial on a repository with no release publishes nothing either', () => {
+  const f = fake([fix, feat]);
+  const out = runRelease({ env: { INPUT_REPO: 'o/r', INPUT_TRIAL: 'true' }, gh: f.gh, write: f.write, log: () => {} });
+  assert.deepEqual(out.made, ['0.1.0']);
+  assert.equal(f.releases.size, 0);
+  assert.deepEqual(f.log.filter(l => /release (create|upload)/.test(l)), []);
+});
+
+test('backfill makes one release for each merged pull request, oldest first, each holding shipsheet.json', () => {
+  const f = fake([dev, feat, fix]);
+  const made = backfill({ repo: 'o/r', gh: f.gh, write: f.write });
+  assert.deepEqual(made, ['0.1.0', '0.2.0', '0.3.0']);
+  assert.deepEqual([...f.releases.keys()], ['v0.1.0', 'v0.2.0', 'v0.3.0']);
+  assert.deepEqual([...f.releases.values()].map(r => r.target), ['c1', 'c2', 'c3']);
+  for (const r of f.releases.values()) assert.ok(r.files['shipsheet.json']);
+  // the feed of the later releases carries the earlier note forward
+  assert.equal(JSON.parse(f.releases.get('v0.3.0').files['notes.json']).entries.length, 1);
+  assert.equal(JSON.parse(f.releases.get('v0.2.0').files['shipsheet.json']).notes[0].title, 'Export a board');
+});
+
+test('a merge that changes only not-shipped files makes no release; a later merge does', () => {
+  const f = fake([fix]);
+  f.releases.set('v0.1.0', { target: 'c1', files: {} });
+  const newer = { ...dev, merged_at: '2027-01-02T00:00:00Z', updated_at: '2027-01-02T00:00:00Z' };
+  const g = fake([fix, newer]);
+  g.releases.set('v0.1.0', { target: 'c1', files: {} });
+  const env = { INPUT_REPO: 'o/r', INPUT_TARGET: 'c3' };
+  const skip = runRelease({ env, gh: g.gh, write: g.write, files: ['docs/a.md'], log: () => {} });
+  assert.deepEqual(skip.made, []);
+  assert.deepEqual(g.log.filter(l => /release create/.test(l)), []);
+  const done = runRelease({ env, gh: g.gh, write: g.write, files: ['src/a.mjs'], log: () => {} });
+  assert.deepEqual(done.made, ['0.2.0']);
+  assert.ok(g.releases.get('v0.2.0').files['shipsheet.json']);
+});
+
+test('planRelease: nothing new gives an empty note list', () => {
+  const f = fake([fix]);
+  f.releases.set('v0.1.0', { target: 'c1', files: {} });
+  const r = planRelease({ repo: 'o/r', tags: ['v0.1.0'], gh: f.gh });
+  assert.equal(r.changes, 0);
+  assert.deepEqual(r.shipsheet.notes, []);
+});
+
+test('ships: docs and tests alone are not shipped', () => {
+  assert.equal(ships({ files: ['docs/a.md', 'src/x.test.mjs'], notShipped: ['docs/**', '**/*.test.mjs'] }), false);
+  assert.equal(ships({ files: ['src/x.mjs'], notShipped: ['docs/**'] }), true);
+});

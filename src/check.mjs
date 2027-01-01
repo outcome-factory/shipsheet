@@ -15,12 +15,17 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // "src/**" , "docs/*.md" , "LICENSE": a tiny glob.
 const glob = p => new RegExp('^' + p.split('**').map(a => a.split('*').map(esc).join('[^/]*')).join('.*') + '$');
 
+// The files of a change that the product ships: the ones no not-shipped glob matches.
+export function shippedFiles(files = [], notShipped = []) {
+  const skip = notShipped.map(glob);
+  return files.filter(f => !skip.some(re => re.test(f)));
+}
+
 // Rule: a pull request needs a change file, unless a bot opened it or it changes only files the product does not ship.
 export function ruleChangeFile({ files = [], notShipped = [], bot = false, hasChange }) {
   const rule = 'change-file';
   if (bot) return pass(rule);
-  const skip = notShipped.map(glob);
-  const shipped = files.filter(f => !skip.some(re => re.test(f)));
+  const shipped = shippedFiles(files, notShipped);
   if (!shipped.length || hasChange) return pass(rule);
   return fail(rule, 'Rule change-file: this pull request changes shipped files and has no change file; add one Markdown file under .shipsheet/changes/.');
 }

@@ -1,0 +1,93 @@
+// The release step: pick the version, write the text and the feeds, and (unless it is a trial) publish the release.
+// No import from the engine. `gh(args) -> text` is given by the caller, so the step runs on a fake in tests.
+import { parseDescription } from './change.mjs';
+import { nextVersion, newestTag } from './version.mjs';
+import { buildRelease } from './notes.mjs';
+import { shippedFiles } from './check.mjs';
+
+export const OUTCOME = /^[A-Z][A-Z0-9]*-\d+$/;
+export const ASSETS = ['notes.json', 'shipsheet.json', 'held.json'];
+
+// The outcome a change belongs to, from its "Outcome: <id>" line, or null (announced at once).
+export function outcomeOf(body) {
+  const v = [...String(body ?? '').replace(/<!--[\s\S]*?-->/g, '').matchAll(/^[ \t]*Outcome:[ \t]*(\S+)[ \t]*\r?$/gim)].map(m => m[1]);
+  return v.length === 1 && OUTCOME.test(v[0]) ? v[0] : null;
+}
+// The change of one merged pull request; a description the reader refuses counts as a fix with no note.
+export function changeOf(pr, from) {
+  let rec;
+  try { rec = parseDescription(pr.body); } catch { rec = { kind: 'fix' }; }
+  return { ...rec, from, outcome: rec.kind === 'feature' ? outcomeOf(pr.body) : null, merged: pr.merged_at };
+}
+
+// The pull requests merged into a repository after a time (ISO) and up to a time, newest update first, read page by page.
+export function mergedPulls(repo, since, gh, tagSha = null, upto = null) {
+  const merged = [];
+  for (let page = 1; ; page++) {
+    const prs = JSON.parse(gh(['api', `repos/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${page}`]));
+    for (const p of prs) if (p.merged_at && p.merged_at > since && (!upto || p.merged_at <= upto) && p.merge_commit_sha !== tagSha) merged.push(p);
+    if (prs.length < 100 || prs.at(-1).updated_at <= since) return merged;
+  }
+}
+
+// The versions already released: the release tags of the repository.
+export const releasedTags = (repo, gh) => JSON.parse(gh(['release', 'list', '--repo', repo, '--json', 'tagName', '--limit', '1000'])).map(r => r.tagName);
+
+// Plans one release: the version, the text, the feeds. Reads GitHub, writes nothing.
+// upto: only pull requests merged up to this time (ISO) count; date: the day on the notes.
+export function planRelease({ repo, also = [], tags, done = [], cancelled = [], upto = null, date, gh }) {
+  const tag = newestTag(tags);
+  let feed = null, held = [], since = '', tagSha = null;
+  if (tag) {
+    const c = JSON.parse(gh(['api', `repos/${repo}/commits/v${tag}`, '--jq', '{sha: .sha, since: .commit.committer.date}']));
+    tagSha = c.sha; since = c.since;
+    const assets = JSON.parse(gh(['release', 'view', `v${tag}`, '--repo', repo, '--json', 'assets'])).assets.map(a => a.name);
+    const asset = name => (assets.includes(name) ? JSON.parse(gh(['release', 'download', `v${tag}`, '--repo', repo, '--pattern', name, '--output', '-'])) : null);
+    feed = asset('notes.json');
+    held = asset('held.json')?.held ?? [];
+  }
+  const changes = [];
+  for (const r of [repo, ...also]) changes.push(...mergedPulls(r, since, gh, r === repo ? tagSha : null, upto).map(p => changeOf(p, r)));
+  const version = nextVersion(tags, changes.map(c => c.kind), '0.1.0');
+  const states = Object.fromEntries([...done.map(i => [i, 'done']), ...cancelled.map(i => [i, 'cancelled'])]);
+  return { version, changes: changes.length, ...buildRelease({ version, date: date ?? new Date().toISOString().slice(0, 10), changes, feed, held, states }) };
+}
+
+// Writes the four files of a plan with write(name, text).
+export function writeRelease(r, write) {
+  write('release-notes.md', r.text);
+  write('notes.json', `${JSON.stringify(r.feed, null, 1)}\n`);
+  write('shipsheet.json', `${JSON.stringify(r.shipsheet, null, 1)}\n`);
+  write('held.json', `${JSON.stringify({ held: r.held }, null, 1)}\n`);
+}
+
+// Makes the release on GitHub at a commit and adds the feeds to it. A release that already exists is kept and only gets the files.
+export function publish({ repo, version, target, gh }) {
+  const tag = `v${version}`;
+  let exists = true;
+  try { gh(['release', 'view', tag, '--repo', repo, '--json', 'tagName']); } catch { exists = false; }
+  if (!exists) gh(['release', 'create', tag, '--repo', repo, '--title', tag, '--notes-file', 'release-notes.md', ...(target ? ['--target', target] : [])]);
+  gh(['release', 'upload', tag, ...ASSETS, '--repo', repo, '--clobber']);
+}
+
+// One release. trial: make the version, the notes and the files, and publish nothing. skipEmpty: publish nothing when no change is new.
+export function release({ repo, also, done, cancelled, tags, upto, date, target, trial = false, upload = false, skipEmpty = false, gh, write }) {
+  const r = planRelease({ repo, also, tags: tags ?? releasedTags(repo, gh), done, cancelled, upto, date, gh });
+  writeRelease(r, write);
+  if (!trial && upload && !(skipEmpty && r.changes === 0)) publish({ repo, version: r.version, target, gh });
+  return r;
+}
+
+// The history of a repository with no release yet: one release for each merged pull request, oldest first.
+export function backfill({ repo, also, done, cancelled, gh, write, upto = null }) {
+  const prs = mergedPulls(repo, '', gh, null, upto).sort((a, b) => a.merged_at.localeCompare(b.merged_at));
+  const made = [];
+  for (const p of prs) {
+    const r = release({ repo, also, done, cancelled, tags: releasedTags(repo, gh), upto: p.merged_at, date: p.merged_at.slice(0, 10), target: p.merge_commit_sha, upload: true, gh, write });
+    made.push(r.version);
+  }
+  return made;
+}
+
+// A push to the main branch: true when the commit changes a file the product ships (so people get it and it makes a release).
+export function ships({ files, notShipped }) { return shippedFiles(files, notShipped).length > 0; }

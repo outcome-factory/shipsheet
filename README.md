@@ -16,7 +16,7 @@ Fields: `kind` (`feature` or `fix`), `title`, `sentence`, `picture` (an .svg), o
 
 ## Release
 
-`scripts/release.mjs --repo <owner/name> [--also <owner/name>] [--done ids] [--cancelled ids] [--upload] [tags]` picks the version (`src/version.mjs`: a feature raises the middle number, a fix the last), writes `release-notes.md`, the feed `notes.json`, `shipsheet.json` (`{ version, notes: [{ title, sentence, kind, from }] }`, an empty list when nothing is new) and `held.json`, and with `--upload` adds them to the release. `--also` reads a second repository's merged pull requests; a note whose `Outcome:` line names an outcome not in `--done` is held until it is done.
+`scripts/release.mjs --repo <owner/name> [--also <owner/name>] [--done ids] [--cancelled ids] [--upload] [tags]` picks the version (`src/version.mjs`: a feature raises the middle number, a fix the last), writes `release-notes.md`, the feed `notes.json`, `shipsheet.json` (`{ version, notes: [{ title, sentence, kind, from }] }`, an empty list when nothing is new) and `held.json`, and with `--upload` makes the release `v<version>` at `--target` (when it does not exist) and adds them to it. `--trial` makes the version, the notes and the files and publishes nothing. The logic is in `src/release-run.mjs`. `--also` reads a second repository's merged pull requests; a note whose `Outcome:` line names an outcome not in `--done` is held until it is done.
 
 ## Status
 
@@ -39,6 +39,25 @@ Fields: `kind` (`feature` or `fix`), `title`, `sentence`, `picture` (an .svg), o
 
 - Not shipped: `.shipsheet/not-shipped` lists the globs (one a line, `#` for a comment) that need no change file.
 - Private words: the repository secret `SHIPSHEET_PRIVATE_WORDS`, one word a line, given to the step as an environment value. It is never kept in a file and a message never shows a word. A pull request that cannot read it (a fork) skips the rule with a notice; the release step checks it again. Set the secret in the repository settings before relying on the rule.
+
+## The GitHub step
+
+`action.yml` at the root runs Shipsheet as a step of a product's own jobs. Pin it to a commit:
+
+```yaml
+- uses: <owner>/shipsheet@<full commit>
+  with:
+    mode: check      # a pull request: checks its change file (give private-words from a secret)
+```
+
+```yaml
+- uses: <owner>/shipsheet@<full commit>
+  with:
+    mode: release    # a merge to main: picks the version, makes the release, adds notes.json, shipsheet.json and held.json
+    trial: false     # true: makes the version, the notes and the files and publishes nothing
+```
+
+Release mode needs only the default token of the repository (`contents: write`). A merge that changes only files in `.shipsheet/not-shipped`, or that brings no new change, makes no release. When the repository has no release yet, the step makes one release for each merged pull request, oldest first, so the feed starts with its own history. This repository uses it from its own checkout (`uses: ./`): the `gate` workflow checks each pull request and `.github/workflows/release.yml` releases each merge; run that workflow by hand with trial on to see a version and notes without publishing.
 
 ## Style
 
