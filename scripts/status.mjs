@@ -11,3 +11,5 @@ try { if (from !== '-') existing = JSON.parse(readFileSync(from, 'utf8')); } cat
 const status = buildStatus(existing);
 writeFileSync(out, `${JSON.stringify(status, null, 1)}\n`);
 for (const [name, l] of Object.entries(status.lines)) console.error(`${name}: ${l.value}${l.error ? ` (failed: ${l.error})` : ''}`);
+// The good note of the drills was refused: the file is written and published with the reason, and the job fails.
+if (status.lines.drills?.error) process.exit(1);
