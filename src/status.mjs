@@ -4,15 +4,13 @@
 // owns and keeps every other line already in the file. A case that did not run is left out of `items`, never marked ok. A line whose
 // part fails is published with value 0, no items and the reason in `error`.
 import { readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { replay } from './replay.mjs';
 import { setupCases } from './setup.mjs';
 import { styleTests } from './styletests.mjs';
 import { readmeFromFile } from './readme.mjs';
 import { drillsLine } from './drills.mjs';
 import { realReleases, realGh } from './realreleases.mjs';
-import { realNotes } from './realnotes.mjs';
+import { realNotes, defaultCacheDir } from './realnotes.mjs';
 
 export const PAST_NOTES = new URL('./fixtures/past-notes.json', import.meta.url);
 
@@ -26,7 +24,7 @@ export function setupTests(items = setupCases()) {
   return { value: items.filter(i => i.ok).length, items };
 }
 
-export const LINES = { pastNotes: () => pastNotes(), styleTests: () => styleTests(), setupTests: () => setupTests(), drills: () => drillsLine(), realReleases: () => realReleases(), realNotes: () => realNotes({ gh: realGh, cacheDir: process.env.SHIPSHEET_CACHE_DIR ?? join(tmpdir(), 'shipsheet-real-notes') }), readme: () => readmeFromFile() };
+export const LINES = { pastNotes: () => pastNotes(), styleTests: () => styleTests(), setupTests: () => setupTests(), drills: () => drillsLine(), realReleases: () => realReleases(), realNotes: () => realNotes({ gh: realGh, cacheDir: defaultCacheDir() }), readme: () => readmeFromFile() };
 
 // existing: the parsed status.json already published (or null). Returns the new file content.
 export function buildStatus(existing, now = new Date(), lines = LINES) {
