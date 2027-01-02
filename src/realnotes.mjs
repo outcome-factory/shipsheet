@@ -5,6 +5,9 @@
 // A note's picture is a repository path, or a full address (https://raw.githubusercontent.com/<repo>/<ref>/<path>); the file is read at that address.
 // The private word rule needs a word list that only the product holds, so it does not run here (`notice` says so).
 // `gh(args) -> text` is given by the caller and throws when the call fails, so the line runs on a fake in tests.
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { loadStyle, SETTINGS_FILE, StyleError } from './style.mjs';
 import { findProducts } from './realreleases.mjs';
 import { ruleWording, ruleTitleUnique, rulePicture } from './check.mjs';
@@ -95,14 +98,26 @@ export function memoFiles(gh) {
   };
 }
 
-// Each read of a repository is kept for an hour by `gh api --cache`, so the proof read again and again answers from disk and spends no rate limit.
-export const CACHE = '1h';
-export function cachedReads(gh) {
-  return a => (a[0] === 'api' && a[1] !== 'graphql' ? gh([...a, '--cache', CACHE]) : gh(a));
+// Each read is kept on disk for an hour, so a proof read again and again spends no rate limit. When a read fails (the limit is spent,
+// GitHub is down) the last answer stands in, however old, so the line still reads. The paged product query is kept too.
+export const CACHE_MS = 60 * 60 * 1000;
+export function diskReads(gh, dir, now = Date.now) {
+  return a => {
+    const file = join(dir, `${createHash('sha256').update(a.join('\0')).digest('hex')}.json`);
+    let kept = null;
+    try { kept = JSON.parse(readFileSync(file, 'utf8')); } catch { /* nothing kept yet */ }
+    if (kept && now() - kept.at < CACHE_MS) return kept.text;
+    try {
+      const text = gh(a);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(file, JSON.stringify({ at: now(), text }));
+      return text;
+    } catch (e) { if (kept && !missing(e)) return kept.text; throw e; }
+  };
 }
 
-export function realNotes({ gh: rawGh, owners, home, limit = NEWEST } = {}) {
-  const gh = memoFiles(cachedReads(rawGh));
+export function realNotes({ gh: rawGh, owners, home, limit = NEWEST, cacheDir, now } = {}) {
+  const gh = memoFiles(cacheDir ? diskReads(rawGh, cacheDir, now) : rawGh);
   const all = newestNotes(findProducts({ gh, ...(owners && { owners }), ...(home !== undefined && { home }) }), gh, limit);
   const items = [];
   for (const note of all.slice(0, limit)) {
