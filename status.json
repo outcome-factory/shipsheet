@@ -1,5 +1,5 @@
 {
- "writtenAt": "2027-01-02T13:53:10.421Z",
+ "writtenAt": "2027-01-02T13:57:01.007Z",
  "lines": {
   "pastNotes": {
    "value": 51,
@@ -360,33 +360,8 @@
   },
   "realNotes": {
    "value": 0,
-   "items": [
-    {
-     "name": "footfall: 1.1.0 Show impact cards on your page",
-     "ok": true
-    },
-    {
-     "name": "outcome-factory: 0.219.0 See proofs before reading",
-     "ok": true
-    },
-    {
-     "name": "outcome-factory: 0.218.0 Every line gets its proof",
-     "ok": true
-    },
-    {
-     "name": "shipsheet: 0.8.0 Release on every merge",
-     "ok": true
-    },
-    {
-     "name": "shipsheet: 0.8.0 Set up Shipsheet in one command",
-     "ok": true
-    },
-    {
-     "name": "shipsheet: 0.8.0 Pick your note style",
-     "ok": true
-    }
-   ],
-   "notice": "The private word rule did not run: its word list is a secret that only each product holds."
+   "items": [],
+   "error": "Command failed: gh api repos/outcome-factory/shipsheet/releases/assets/982769061 -H Accept: application/octet-stream\nGet \"https://release-assets.githubusercontent.com/github-production-release-asset/1519971865/936d42fe-2724-4533-bab2-9b6c8774f307?sp=r&sv=2018-11-09&sr=b&spr=https&se=2027-01-02T14%3A58%3A19Z&rscd=attachment%3B+filename%3Dshipsheet.json&rsct=application%2Foctet-stream&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2027-01-02T13%3A57%3A32Z&ske=2027-01-02T14%3A58%3A19Z&sks=b&skv=2018-11-09&sig=8cMOLEdEyAMK2fMNVCuCQZrqkdkLn6pIooRdRVyLlKw%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODg5ODU5OSwibmJmIjoxNzk4ODk4Mjk5LCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.5fnFubCKgmNFtpjO3H65vZpe5cqQVOhXyOag5UuFjVs&response-content-disposition=attachment%3B%20filename%3Dshipsheet.json&response-content-type=application%2Foctet-stream\": read tcp 10.1.0.189:41034->185.199.111.133:443: read: connection reset by peer\n"
   },
   "readme": {
    "value": 0,
