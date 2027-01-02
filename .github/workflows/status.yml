@@ -21,10 +21,10 @@ jobs:
       # the result below is what the readme line reads. Links are checked in this run, since the gate skips them.
       - id: rm
         continue-on-error: true
-        uses: oficiallyAkshay/readmerlin@e21f8fcd6bee443af99f176b69aa9a48356729d3 # v1.2.0
+        uses: oficiallyAkshay/readmerlin@f19bc8c21522da6bcaf80fbd41a720f47290bce9 # v1.2.0
       - name: Read the Readmerlin result
         run: |
-          script=$(ls "$RUNNER_WORKSPACE"/../_actions/*/readmerlin/e21f8fcd6bee443af99f176b69aa9a48356729d3/skills/readmerlin/scripts/readmerlin.mjs | head -1)
+          script=$(ls "$RUNNER_WORKSPACE"/../_actions/*/readmerlin/f19bc8c21522da6bcaf80fbd41a720f47290bce9/skills/readmerlin/scripts/readmerlin.mjs | head -1)
           node "$script" check --pages --format json > "$RUNNER_TEMP/readme-check.json" || true
       - name: Write status.json
         shell: bash
