@@ -13,7 +13,7 @@ jobs:
         with: { persist-credentials: false, fetch-depth: 0 }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
-      - uses: oficiallyAkshay/spillproof@494c9d2bfd915c5a67cee768e3fcedad5b945a9a # v0.3.24
+      - uses: oficiallyAkshay/spillproof@0cfb7f776bb4925514fe369971f9682a451b12da # v0.3.24
       - run: test ! -f package.json || npm test --if-present
       # Checks the change file of a pull request. Private words are checked before the push, not here.
       - if: github.event_name == 'pull_request'
@@ -21,7 +21,7 @@ jobs:
         with:
           mode: check
       # Holds README.md, AGENTS.md, CONTRIBUTING and every docs page to the Readmerlin rules; a failed page fails the gate.
-      - uses: oficiallyAkshay/readmerlin@e21f8fcd6bee443af99f176b69aa9a48356729d3 # v1.2.0
+      - uses: oficiallyAkshay/readmerlin@f19bc8c21522da6bcaf80fbd41a720f47290bce9 # v1.2.0
         with:
           pages: "true"
           links: "false"
