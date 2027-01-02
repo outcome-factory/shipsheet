@@ -52,6 +52,7 @@ function readRelease(repo, rel, gh, out) {
   // One call for each asset, by its id: `gh release download` looked the release up first, which doubled the calls.
   const get = name => { const a = assets.find(x => x.name === name); return a ? JSON.parse(gh(['api', `repos/${repo}/releases/assets/${a.id}`, '-H', 'Accept: application/octet-stream'])) : null; };
   const ship = get('shipsheet.json');
+  if (!ship?.notes?.length) return;
   const feed = get('notes.json')?.entries ?? [];
   for (const [i, n] of (ship?.notes ?? []).entries()) {
     const version = ship.version ?? rel.tagName.replace(/^v/, '');
