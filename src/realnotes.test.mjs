@@ -163,3 +163,13 @@ test('realNotes: release files are read only for the newest releases of all prod
   assert.ok(repos['outcome-factory/a'].assetCalls === undefined, 'the older product needs no file read');
   assert.equal(repos['outcome-factory/b'].assetCalls, 20);
 });
+
+test('realNotes: each repository read is cached for an hour, the paged query is not', () => {
+  const inner = fake({ 'outcome-factory/alpha': product() });
+  const seen = [];
+  realNotes({ gh: a => { seen.push(a); return inner(a); }, owners: OWN, home: null });
+  const reads = seen.filter(a => a[1] !== 'graphql');
+  assert.ok(reads.length > 0);
+  assert.ok(reads.every(a => a.at(-2) === '--cache' && a.at(-1) === '1h'));
+  assert.ok(!seen.find(a => a[1] === 'graphql').includes('--cache'));
+});
