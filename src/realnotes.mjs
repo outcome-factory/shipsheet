@@ -5,6 +5,7 @@
 // A note's picture is a repository path, or a full address (https://raw.githubusercontent.com/<repo>/<ref>/<path>); the file is read at that address.
 // The private word rule needs a word list that only the product holds, so it does not run here (`notice` says so).
 // `gh(args) -> text` is given by the caller and throws when the call fails, so the line runs on a fake in tests.
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -129,7 +130,28 @@ export function diskReads(gh, dir, now = Date.now) {
   };
 }
 
-export function realNotes({ gh: rawGh, owners, home, limit = NEWEST, cacheDir, now } = {}) {
+// The line as last published on the branch `status`, read over plain HTTPS (that read spends no GitHub API limit). Null when it cannot be read.
+export const PUBLISHED = 'https://raw.githubusercontent.com/outcome-factory/shipsheet/status/status.json';
+export function publishedNotes(url = PUBLISHED) {
+  try {
+    const text = execFileSync('curl', ['-sfL', '--max-time', '20', url], { encoding: 'utf8' });
+    const line = JSON.parse(text)?.lines?.realNotes;
+    return line && !line.error && Array.isArray(line.items) ? line : null;
+  } catch { return null; }
+}
+
+// When the GitHub rate limit is spent and no kept read is there to stand on, the last published answer stands in, marked stale.
+export function realNotes(opts = {}) {
+  const { published } = opts;
+  try { return readNotes(opts); } catch (e) {
+    const why = String(e?.message ?? e);
+    const last = published && /rate limit/i.test(why) ? published() : null;
+    if (!last) throw e;
+    return { ...last, stale: why.split('\n')[0] };
+  }
+}
+
+function readNotes({ gh: rawGh, owners, home, limit = NEWEST, cacheDir, now } = {}) {
   const gh = memoFiles(cacheDir ? diskReads(rawGh, cacheDir, now) : rawGh);
   const all = newestNotes(findProducts({ gh, ...(owners && { owners }), ...(home !== undefined && { home }) }), gh, limit);
   const items = [];
