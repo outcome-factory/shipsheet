@@ -130,3 +130,13 @@ test('realNotes: one call reads all releases of a product, with their assets', (
   realNotes({ gh: fake(repos), owners: OWN, home: null });
   assert.equal(repos['outcome-factory/alpha'].listCalls, 1);
 });
+
+test('realNotes: one product with many notes reads its settings file once', () => {
+  const rel = i => ({ tag: `v1.${i}.0`, date: `2027-01-0${i + 1}T00:00:00Z`, ship: { version: `1.${i}.0`, notes: [note({ title: `Export sheet ${i}` })] }, feed: [entry(`1.${i}.0`, { title: `Export sheet ${i}` })] });
+  const inner = fake({ 'outcome-factory/a': product({ releases: Array.from({ length: 5 }, (_, i) => rel(i)) }) });
+  let settingsReads = 0;
+  const gh = a => { if (/contents\/\.shipsheet\/settings\.json/.test(a[1] ?? '')) settingsReads++; return inner(a); };
+  const r = realNotes({ gh, owners: OWN, home: null });
+  assert.equal(r.items.length, 5);
+  assert.equal(settingsReads, 1);
+});
