@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { realNotes, NOTICE } from './realnotes.mjs';
 import { buildStatus, LINES } from './status.mjs';
 
@@ -164,12 +167,19 @@ test('realNotes: release files are read only for the newest releases of all prod
   assert.equal(repos['outcome-factory/b'].assetCalls, 20);
 });
 
-test('realNotes: each repository read is cached for an hour, the paged query is not', () => {
+test('realNotes: a read is kept on disk for an hour and the last answer stands in when GitHub refuses', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'notes-cache-'));
   const inner = fake({ 'outcome-factory/alpha': product() });
-  const seen = [];
-  realNotes({ gh: a => { seen.push(a); return inner(a); }, owners: OWN, home: null });
-  const reads = seen.filter(a => a[1] !== 'graphql');
-  assert.ok(reads.length > 0);
-  assert.ok(reads.every(a => a.at(-2) === '--cache' && a.at(-1) === '1h'));
-  assert.ok(!seen.find(a => a[1] === 'graphql').includes('--cache'));
+  let calls = 0, down = false;
+  const gh = a => { calls++; if (down) throw new Error('gh: API rate limit exceeded for user ID 1'); return inner(a); };
+  let clock = 1000;
+  const first = realNotes({ gh, owners: OWN, home: null, cacheDir: dir, now: () => clock });
+  const made = calls;
+  assert.ok(made > 0);
+  realNotes({ gh, owners: OWN, home: null, cacheDir: dir, now: () => clock + 1000 });
+  assert.equal(calls, made, 'a second read inside the hour makes no call');
+  clock += 2 * 3600 * 1000; down = true;
+  const again = realNotes({ gh, owners: OWN, home: null, cacheDir: dir, now: () => clock });
+  assert.deepEqual(again.items, first.items, 'the stale answer stands in while the limit is spent');
+  assert.throws(() => realNotes({ gh, owners: OWN, home: null, cacheDir: mkdtempSync(join(tmpdir(), 'notes-cache-')), now: () => clock }), /rate limit/);
 });
