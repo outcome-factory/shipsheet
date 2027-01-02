@@ -151,3 +151,15 @@ test('realNotes: one call reads each release file, with no release lookup first'
   assert.equal(r.value, 0);
   assert.equal(repos['outcome-factory/alpha'].assetCalls, 2);
 });
+
+test('realNotes: release files are read only for the newest releases of all products', () => {
+  const rel = (p, i) => { const version = `1.${i}.0`, title = `Export ${p} ${i}`; return { tag: `v${version}`, date: `2027-0${p}-${String(i + 1).padStart(2, '0')}T00:00:00Z`, ship: { version, notes: [note({ title })] }, feed: [entry(version, { title })] }; };
+  const repos = {
+    'outcome-factory/a': product({ releases: Array.from({ length: 10 }, (_, i) => rel(1, i)) }),
+    'outcome-factory/b': product({ releases: Array.from({ length: 10 }, (_, i) => rel(2, i)) }),
+  };
+  const r = realNotes({ gh: fake(repos), owners: OWN, home: null });
+  assert.equal(r.items.length, 10);
+  assert.ok(repos['outcome-factory/a'].assetCalls === undefined, 'the older product needs no file read');
+  assert.equal(repos['outcome-factory/b'].assetCalls, 20);
+});
