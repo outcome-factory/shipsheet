@@ -14,10 +14,22 @@ export function outcomeOf(body) {
   const v = [...String(body ?? '').replace(/<!--[\s\S]*?-->/g, '').matchAll(/^[ \t]*Outcome:[ \t]*(\S+)[ \t]*\r?$/gim)].map(m => m[1]);
   return v.length === 1 && OUTCOME.test(v[0]) ? v[0] : null;
 }
-// The change of one merged pull request; a description the reader refuses counts as a fix with no note.
-export function changeOf(pr, from) {
-  let rec;
-  try { rec = parseDescription(pr.body); } catch { rec = { kind: 'fix' }; }
+// The change file a merged pull request adds under .shipsheet/changes/ (the file the check passes), read at its merge commit, or null.
+// A GitHub read that fails is not caught: a release must not quietly count the change as a fix.
+const CHANGE_PATH = /^\.shipsheet\/changes\/[^/]+\.md$/;
+function changeFileOf(pr, repo, gh) {
+  if (!repo || !gh || !pr.merge_commit_sha) return null;
+  const files = JSON.parse(gh(['api', `repos/${repo}/pulls/${pr.number}/files?per_page=100`]));
+  const f = files.find(x => x.status !== 'removed' && CHANGE_PATH.test(x.filename));
+  if (!f) return null;
+  const text = gh(['api', `repos/${repo}/contents/${f.filename}?ref=${pr.merge_commit_sha}`, '-H', 'Accept: application/vnd.github.raw']);
+  try { return parseChangeFile(text, { pictures: false }); } catch { return null; }
+}
+// The change of one merged pull request: its change file when it adds one (the same reader as the check), else its description;
+// a description the reader refuses counts as a fix with no note.
+export function changeOf(pr, from, gh = null) {
+  let rec = changeFileOf(pr, from, gh);
+  if (!rec) { try { rec = parseDescription(pr.body); } catch { rec = { kind: 'fix' }; } }
   return { ...rec, from, number: pr.number, outcome: rec.kind === 'feature' ? outcomeOf(pr.body) : null, merged: pr.merged_at };
 }
 
@@ -95,7 +107,7 @@ export function planRelease({ repo, also = [], tags, done = [], cancelled = [], 
   // The cursor is one time for every repository, so nothing merged at or after the first change that waits is counted now.
   const waits = notYetIn(repo, own, target, gh).map(p => p.merged_at).sort()[0] ?? null;
   const pulls = [[repo, own], ...also.map(r => [r, mergedPulls(r, since, gh, null, upto)])];
-  for (const [r, prs] of pulls) changes.push(...prs.filter(p => !waits || p.merged_at < waits).map(p => changeOf(p, r)));
+  for (const [r, prs] of pulls) changes.push(...prs.filter(p => !waits || p.merged_at < waits).map(p => changeOf(p, r, gh)));
   changes.push(...lateChanges(late.map(c => ({ ...c, from: c.from ?? repo })), feed, held));
   refusePrivate(changes, privateWords);
   const version = nextVersion(tags, changes.map(c => c.kind), '0.1.0');

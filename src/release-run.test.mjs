@@ -8,7 +8,7 @@ const feat = { number: 2, merged_at: '2027-01-01T09:00:00Z', updated_at: '2027-0
 const dev = { number: 3, merged_at: '2027-01-01T10:00:00Z', updated_at: '2027-01-01T10:00:00Z', merge_commit_sha: 'c3', body: 'Kind: feature\nNo note: developers only\n' };
 
 // A fake GitHub: pull requests, releases with their files, and a log of every call.
-function fake(prs, refused = []) {
+function fake(prs, refused = [], changeFiles = {}, fileTexts = {}) {
   const releases = new Map(), log = [];
   const commit = { c1: '2027-01-01T08:00:00Z', c2: '2027-01-01T09:00:00Z', c3: '2027-01-01T10:00:00Z' };
   const gh = a => {
@@ -16,6 +16,8 @@ function fake(prs, refused = []) {
     const [cmd, sub] = a;
     const flag = n => (a.includes(n) ? a[a.indexOf(n) + 1] : undefined);
     if (cmd === 'api' && /\/pulls\?/.test(sub)) return JSON.stringify(prs);
+    if (cmd === 'api' && /\/pulls\/\d+\/files/.test(sub)) return JSON.stringify(changeFiles[/pulls\/(\d+)\//.exec(sub)[1]]?.map(filename => ({ filename, status: 'added' })) ?? []);
+    if (cmd === 'api' && /\/contents\//.test(sub)) return fileTexts[sub.split('/contents/')[1].split('?')[0]];
     if (cmd === 'api' && /\/compare\//.test(sub)) { // main is c1, c2, c3, ...: a later number came later
       const [target, sha] = sub.split('/compare/')[1].split('...'), n = x => Number(/^c(\d+)$/.exec(x)?.[1] ?? Infinity);
       return JSON.stringify({ status: target === sha ? 'identical' : n(sha) <= n(target) ? 'behind' : 'ahead' });
@@ -236,4 +238,16 @@ test('a merge that came after the released commit waits for the next release, wi
   assert.deepEqual([r.version, r.shipsheet.notes.length, r.cursor.upto], ['0.1.1', 0, fix.merged_at], 'only the fix is in the commit');
   const next = release({ repo: 'o/r', also: ['o/app'], target: 'c2', upload: true, gh, write: f.write });
   assert.deepEqual([next.version, next.shipsheet.notes.map(n => n.title).sort()], ['0.2.0', ['Export a board', 'See a board']]);
+});
+
+test('a pull request with only a feature change file and a plain description is released as that feature', () => {
+  const plain = { number: 180, merged_at: '2027-01-01T09:00:00Z', updated_at: '2027-01-01T09:00:00Z', merge_commit_sha: 'c2', body: 'Adds the impact cards to the page.\n' };
+  const path = '.shipsheet/changes/impact.md';
+  const text = '---\nkind: feature\ntitle: Show impact cards\nsentence: See the impact of each change on a card.\npicture: .github/notes/a.svg\n---\nDetails.\n';
+  const f = fake([plain], [], { 180: [path] }, { [path]: text });
+  f.releases.set('v0.3.1', { target: 'c1', files: {} });
+  const r = release({ repo: 'o/r', trial: true, gh: f.gh, write: f.write, target: 'c2' });
+  assert.equal(r.version, '0.4.0');
+  assert.equal(JSON.parse(f.files['shipsheet.json']).notes[0].title, 'Show impact cards');
+  assert.ok(f.log.some(l => l.includes('contents/.shipsheet/changes/impact.md?ref=c2')));
 });

@@ -23,7 +23,7 @@ Free text for developers.
 | `no-note` | A reason, in place of the title, sentence and picture, for a feature only a developer feels |
 | `pull` | The number of the pull request, for a late note whose merge is older than the last release |
 
-`src/change.mjs` reads it (`parseChangeFile`), and also the old pull request lines `Kind:`, `Title:`, `Note:`, `Picture:` and `No note:` (`parseDescription`), giving the same record. A missing or unknown field is refused with its name.
+`src/change.mjs` reads it (`parseChangeFile`), and also the old pull request lines `Kind:`, `Title:`, `Note:`, `Picture:` and `No note:` (`parseDescription`), giving the same record. The check and the release both read a change file with `parseChangeFile`: when a merged pull request adds a file under `.shipsheet/changes/`, the release reads it at the merge commit and uses it; the description is the fallback. A missing or unknown field is refused with its name.
 
 ## Late notes
 
