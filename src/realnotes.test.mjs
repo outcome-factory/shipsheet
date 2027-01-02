@@ -201,3 +201,16 @@ test('realNotes: the feed of a release with no notes is not read', () => {
   realNotes({ gh: fake(repos), owners: OWN, home: null });
   assert.equal(repos['outcome-factory/alpha'].assetCalls, 1);
 });
+
+test('realNotes: reads of release files are kept for good, and only the lists are read again after an hour', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'notes-cache-'));
+  const inner = fake({ 'outcome-factory/alpha': product() });
+  const seen = [];
+  const gh = a => { seen.push(a[1]); return inner(a); };
+  let clock = 1000;
+  realNotes({ gh, owners: OWN, home: null, cacheDir: dir, now: () => clock });
+  seen.length = 0; clock += 3 * 3600 * 1000;
+  realNotes({ gh, owners: OWN, home: null, cacheDir: dir, now: () => clock });
+  assert.ok(seen.length > 0);
+  assert.ok(seen.every(s => !/releases\/assets\/\d+$/.test(s) && !/\?ref=v?\d/.test(s)), `read again: ${seen.join(' ')}`);
+});
