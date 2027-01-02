@@ -63,7 +63,10 @@ function readRelease(repo, rel, gh, out) {
 // Where a picture lives: { repo, path, ref }. A full raw address names its own repository and ref.
 export function pictureAt(note) {
   const m = /^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/([^/]+)\/(.+)$/.exec(note.picture);
-  return m ? { repo: m[1], ref: m[2], path: m[3] } : { repo: note.repo, ref: note.tag, path: note.picture };
+  if (m) return { repo: m[1], ref: m[2], path: m[3] };
+  // A release download address names the file the release carries: the notes folder holds it at that tag.
+  const d = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\/([^/]+)$/.exec(note.picture);
+  return d ? { repo: d[1], ref: d[2], path: `.github/notes/${d[3]}` } : { repo: note.repo, ref: note.tag, path: note.picture };
 }
 
 export function checkNote(note, gh) {
