@@ -111,12 +111,15 @@ export function defaultCacheDir(env = process.env, home = homedir()) {
 }
 
 export const CACHE_MS = 60 * 60 * 1000;
+// A release asset by its id, and a file at a release tag, never change: such a read is kept for good, so a run after the limit resets
+// reads only the lists, and a run that the limit cuts short keeps what it read.
+export const immutable = a => a[0] === 'api' && (/\/releases\/assets\/\d+$/.test(a[1]) || /\/contents\/.*\?ref=v?\d+\.\d+\.\d+/.test(a[1]));
 export function diskReads(gh, dir, now = Date.now) {
   return a => {
     const file = join(dir, `${createHash('sha256').update(a.join('\0')).digest('hex')}.json`);
     let kept = null;
     try { kept = JSON.parse(readFileSync(file, 'utf8')); } catch { /* nothing kept yet */ }
-    if (kept && now() - kept.at < CACHE_MS) return kept.text;
+    if (kept && (immutable(a) || now() - kept.at < CACHE_MS)) return kept.text;
     try {
       const text = gh(a);
       mkdirSync(dir, { recursive: true });
