@@ -32,7 +32,13 @@ export const LINES = { pastNotes: () => pastNotes(), styleTests: () => styleTest
 export function buildStatus(existing, now = new Date(), lines = LINES) {
   const out = { ...(existing?.lines ?? {}) };
   for (const [name, run] of Object.entries(lines)) {
-    try { out[name] = run(); } catch (e) { out[name] = { value: 0, items: [], error: String(e?.message ?? e) }; }
+    try { out[name] = run(); } catch (e) {
+      const why = String(e?.message ?? e);
+      // A refused read (the GitHub rate limit) keeps the last published answer, marked stale, so one refusal never turns a good line into an error.
+      const last = existing?.lines?.[name];
+      if (/rate limit/i.test(why) && last && !last.error) out[name] = { ...last, stale: why.split('\n')[0] };
+      else out[name] = { value: 0, items: [], error: why };
+    }
   }
   return { writtenAt: now.toISOString(), lines: out };
 }
