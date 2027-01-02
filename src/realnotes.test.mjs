@@ -108,6 +108,12 @@ test('realNotes: a picture given as a raw address at the release tag is read and
   assert.match(r.items[0].name, /Rule picture/);
 });
 
+test('realNotes: a picture given as a release download address is read from the notes folder at the release tag', () => {
+  const p = product();
+  p.releases[0].feed = [entry('1.0.0', { picture: 'https://github.com/outcome-factory/alpha/releases/download/v1.0.0/a.svg' })];
+  assert.deepEqual(realNotes({ gh: fake({ 'outcome-factory/alpha': p }), owners: OWN, home: null }).items, [{ name: 'alpha: 1.0.0 Export a board', ok: true }]);
+});
+
 test('status: the job adds realNotes and keeps every other line', () => {
   const lines = { realNotes: () => realNotes({ gh: fake({ 'outcome-factory/alpha': product() }), owners: OWN, home: null }) };
   const out = buildStatus({ lines: { pastNotes: { value: 51, items: [] } } }, new Date(0), lines);
