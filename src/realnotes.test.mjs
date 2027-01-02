@@ -9,7 +9,7 @@ const notFound = () => new Error('gh: Not Found (HTTP 404)');
 // A made-up GitHub: repos = { 'owner/name': { settings, files, releases: [{ tag, date, ship, feed }] } }.
 function fake(repos) {
   return a => {
-    if (a[0] === 'repo') return JSON.stringify(Object.keys(repos).filter(r => r.startsWith(`${a[2]}/`)).map(nameWithOwner => ({ nameWithOwner })));
+    if (a[0] === 'api' && a[1] === 'graphql') { const owner = a[a.indexOf('-F') + 1].replace('owner=', ''); return Object.keys(repos).filter(r => r.startsWith(`${owner}/`) && repos[r].settings != null).join('\n'); }
     if (a[0] === 'api') {
       const file = /contents\/([^?]+)/.exec(a[1])[1];
       const r = repos[/^repos\/([^/]+\/[^/]+)\//.exec(a[1])[1]];

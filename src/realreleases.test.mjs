@@ -10,8 +10,7 @@ function fake(world, { products = [], settings = [] } = {}) {
   return args => {
     const a = args.join(' ');
     let m;
-    if (args[0] === 'repo' && args[1] === 'list') return JSON.stringify(products.filter(p => p.startsWith(`${args[2]}/`)).map(nameWithOwner => ({ nameWithOwner })));
-    if ((m = /^api repos\/(.+)\/contents\/\.shipsheet\/settings\.json/.exec(a))) { if (settings.includes(m[1])) return '.shipsheet/settings.json'; throw new Error('404'); }
+    if (args[0] === 'api' && args[1] === 'graphql') { const owner = args[args.indexOf('-F') + 1].replace('owner=', ''); return products.filter(p => p.startsWith(`${owner}/`) && settings.includes(p)).join('\n'); }
     if ((m = /^api repos\/(.+)\/releases\?/.exec(a))) return JSON.stringify(world[m[1]].releases.map(r => ({ tag: r.tag, at: r.at, assets: r.noShip ? [] : ['shipsheet.json', 'notes.json'] })));
     if ((m = /^release download (\S+) --repo (\S+) --pattern (\S+)/.exec(a))) {
       const r = world[m[2]]?.releases.find(x => x.tag === m[1]);
@@ -85,6 +84,14 @@ test('a product found by its settings file appears with no change here', () => {
   const world = { 'outcome-factory/new-app': { releases: [{ tag: 'v0.1.0', at: '2027-01-03', notes: [], feed: [] }] } };
   const r = realReleases({ gh: fake(world, { products: ['outcome-factory/new-app'], settings: ['outcome-factory/new-app'] }), opens, products: ['outcome-factory/new-app'] });
   assert.deepEqual(r.items.map(i => i.name), ['new-app: 0.1.0']);
+});
+
+test('finding products costs one call for each owner, never one for each repository', () => {
+  const calls = [];
+  const inner = fake({}, { products: ['o/a', 'o/b', 'o/c'], settings: ['o/b'] });
+  const found = findProducts({ gh: args => { calls.push(args); return inner(args); }, home: null, owners: ['o'] });
+  assert.deepEqual(found, ['o/b']);
+  assert.equal(calls.length, 1);
 });
 
 test('version rule', () => {
