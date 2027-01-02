@@ -10,6 +10,11 @@ const notFound = () => new Error('gh: Not Found (HTTP 404)');
 function fake(repos) {
   return a => {
     if (a[0] === 'api' && a[1] === 'graphql') { const owner = a[a.indexOf('-F') + 1].replace('owner=', ''); return Object.keys(repos).filter(r => r.startsWith(`${owner}/`) && repos[r].settings != null).join('\n'); }
+    if (a[0] === 'api' && /\/releases\?/.test(a[1])) {
+      const r = repos[/^repos\/([^/]+\/[^/]+)\//.exec(a[1])[1]];
+      r.listCalls = (r.listCalls ?? 0) + 1;
+      return JSON.stringify(r.releases.slice(0, 100).map(x => ({ tagName: x.tag, publishedAt: x.date, assets: [x.ship && 'shipsheet.json', x.feed && 'notes.json'].filter(Boolean) })));
+    }
     if (a[0] === 'api') {
       const file = /contents\/([^?]+)/.exec(a[1])[1];
       const r = repos[/^repos\/([^/]+\/[^/]+)\//.exec(a[1])[1]];
@@ -17,10 +22,9 @@ function fake(repos) {
       if (r.files?.[file] == null) throw notFound();
       return r.files[file];
     }
+    if (a[1] === 'view' || a[1] === 'list') throw new Error('one call per product reads the releases');
     const r = repos[a[a.indexOf('--repo') + 1]];
-    if (a[1] === 'list') { r.maxLimit = Math.max(r.maxLimit ?? 0, Number(a[a.indexOf('--limit') + 1])); return JSON.stringify(r.releases.slice(0, Number(a[a.indexOf('--limit') + 1])).map(x => ({ tagName: x.tag, publishedAt: x.date }))); }
     const rel = r.releases.find(x => x.tag === a[2]);
-    if (a[1] === 'view') return JSON.stringify({ assets: [rel.ship && { name: 'shipsheet.json' }, rel.feed && { name: 'notes.json' }].filter(Boolean) });
     return JSON.stringify(a[a.indexOf('--pattern') + 1] === 'shipsheet.json' ? rel.ship : { entries: rel.feed });
   };
 }
@@ -118,5 +122,11 @@ test('realNotes: stops at 100 releases for each product', () => {
   const repos = { 'outcome-factory/alpha': product({ releases: Array.from({ length: 150 }, (_, i) => bare(i)) }) };
   const r = realNotes({ gh: fake(repos), owners: OWN, home: null });
   assert.equal(r.items.length, 0);
-  assert.equal(repos['outcome-factory/alpha'].maxLimit, 100);
+  assert.equal(repos['outcome-factory/alpha'].listCalls, 1);
+});
+
+test('realNotes: one call reads all releases of a product, with their assets', () => {
+  const repos = { 'outcome-factory/alpha': product({ releases: [...Array.from({ length: 30 }, (_, i) => bare(i)), product().releases[0]] }) };
+  realNotes({ gh: fake(repos), owners: OWN, home: null });
+  assert.equal(repos['outcome-factory/alpha'].listCalls, 1);
 });
