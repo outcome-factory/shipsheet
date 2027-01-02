@@ -214,3 +214,13 @@ test('realNotes: reads of release files are kept for good, and only the lists ar
   assert.ok(seen.length > 0);
   assert.ok(seen.every(s => !/releases\/assets\/\d+$/.test(s) && !/\?ref=v?\d/.test(s)), `read again: ${seen.join(' ')}`);
 });
+
+test('realNotes: with the limit spent and nothing kept, the last published answer stands in, marked stale', () => {
+  const gh = () => { throw new Error('gh: API rate limit exceeded for user ID 1'); };
+  const line = { value: 0, items: [{ name: 'a: 1.0.0 T', ok: true }], notice: NOTICE };
+  const r = realNotes({ gh, owners: OWN, home: null, published: () => line });
+  assert.deepEqual(r.items, line.items);
+  assert.match(r.stale, /rate limit/);
+  assert.throws(() => realNotes({ gh, owners: OWN, home: null, published: () => null }), /rate limit/);
+  assert.throws(() => realNotes({ gh: () => { throw new Error('boom'); }, owners: OWN, home: null, published: () => line }), /boom/);
+});
