@@ -1,5 +1,5 @@
 {
- "writtenAt": "2027-01-02T10:55:12.032Z",
+ "writtenAt": "2027-01-02T10:57:07.036Z",
  "lines": {
   "pastNotes": {
    "value": 51,
@@ -317,6 +317,14 @@
    "value": 0,
    "items": [
     {
+     "name": "shipsheet: 0.10.8",
+     "ok": true
+    },
+    {
+     "name": "shipsheet: 0.10.7",
+     "ok": true
+    },
+    {
      "name": "outcome-factory: 0.219.40",
      "ok": true
     },
@@ -347,14 +355,6 @@
     {
      "name": "outcome-factory: 0.219.38",
      "ok": true
-    },
-    {
-     "name": "shipsheet: 0.10.2",
-     "ok": true
-    },
-    {
-     "name": "swarmjanitor: 0.1.221",
-     "ok": true
     }
    ]
   },
@@ -366,7 +366,7 @@
      "ok": true
     },
     {
-     "name": "outcome-factory: 0.218.0 Every line gets its proof - The note could not be checked: Command failed: gh api repos/oficiallyAkshay/outcome-factory/contents/https://github.com/oficiallyAkshay/outcome-factory/releases/download/v0.218.0/every-line-has-proof.svg?ref=v0.218.0 -H Accept: application/vnd.github.raw",
+     "name": "outcome-factory: 0.218.0 Every line gets its proof - The note could not be checked: Command failed: gh api repos/oficiallyAkshay/outcome-factory/contents/https://github.com/oficiallyAkshay/outcome-factory/releases/download/v0.218.0/every-line-has-proof.svg?ref=v0.218.0 -H Accept: application/vnd.github.raw --cache 1h",
      "ok": false
     },
     {
