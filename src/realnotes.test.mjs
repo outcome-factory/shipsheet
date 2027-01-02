@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { realNotes, NOTICE } from './realnotes.mjs';
+import { realNotes, defaultCacheDir, NOTICE } from './realnotes.mjs';
 import { buildStatus, LINES } from './status.mjs';
 
 const GOOD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200"><text x="5" y="50" font-size="40">Board</text></svg>';
@@ -188,4 +188,10 @@ test('realNotes: a read is kept on disk for an hour and the last answer stands i
   const again = realNotes({ gh, owners: OWN, home: null, cacheDir: dir, now: () => clock });
   assert.deepEqual(again.items, first.items, 'the stale answer stands in while the limit is spent');
   assert.throws(() => realNotes({ gh, owners: OWN, home: null, cacheDir: mkdtempSync(join(tmpdir(), 'notes-cache-')), now: () => clock }), /rate limit/);
+});
+
+test('the kept reads live in a folder that stays, not the temporary folder', () => {
+  assert.equal(defaultCacheDir({}, 'h'), join('h', '.cache', 'shipsheet', 'real-notes'));
+  assert.equal(defaultCacheDir({ XDG_CACHE_HOME: 'x' }, 'h'), join('x', 'shipsheet', 'real-notes'));
+  assert.equal(defaultCacheDir({ SHIPSHEET_CACHE_DIR: 'y' }, 'h'), 'y');
 });

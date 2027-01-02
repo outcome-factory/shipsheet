@@ -7,6 +7,7 @@
 // `gh(args) -> text` is given by the caller and throws when the call fails, so the line runs on a fake in tests.
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { loadStyle, SETTINGS_FILE, StyleError } from './style.mjs';
 import { findProducts } from './realreleases.mjs';
@@ -103,6 +104,11 @@ export function memoFiles(gh) {
 
 // Each read is kept on disk for an hour, so a proof read again and again spends no rate limit. When a read fails (the limit is spent,
 // GitHub is down) the last answer stands in, however old, so the line still reads. The paged product query is kept too.
+// The folder of the kept reads. The temporary folder of a Mac is emptied, and then a run that starts when the limit is spent has no last answer to stand on, so the default is a folder that stays.
+export function defaultCacheDir(env = process.env, home = homedir()) {
+  return env.SHIPSHEET_CACHE_DIR || join(env.XDG_CACHE_HOME || join(home, '.cache'), 'shipsheet', 'real-notes');
+}
+
 export const CACHE_MS = 60 * 60 * 1000;
 export function diskReads(gh, dir, now = Date.now) {
   return a => {
