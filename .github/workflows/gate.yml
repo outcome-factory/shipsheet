@@ -13,7 +13,7 @@ jobs:
         with: { persist-credentials: false, fetch-depth: 0 }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
-      - uses: oficiallyAkshay/spillproof@d655c25e8167503553a35fdf3ee1298374ff7a01 # v0.3.21
+      - uses: oficiallyAkshay/spillproof@7bc6ab6ed5963606ab9dffdb4a73054ad7dbf124 # v0.3.23
       - run: test ! -f package.json || npm test --if-present
       # Checks the change file of a pull request. Private words are checked before the push, not here.
       - if: github.event_name == 'pull_request'
