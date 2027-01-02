@@ -72,7 +72,21 @@ export function checkNote(note, gh) {
   return bad.filter(r => r.status === 'fail').map(r => r.message);
 }
 
-export function realNotes({ gh, owners, home, limit = NEWEST } = {}) {
+// Repeats of one file read (a product's settings, guides or picture) are answered from memory, a 404 too, so ten notes of one product cost one read of each file.
+export function memoFiles(gh) {
+  const seen = new Map();
+  return a => {
+    if (a[0] !== 'api' || !/\/contents\//.test(a[1])) return gh(a);
+    const key = a.join('\0');
+    if (!seen.has(key)) { try { seen.set(key, { v: gh(a) }); } catch (e) { if (!missing(e)) throw e; seen.set(key, { e }); } }
+    const hit = seen.get(key);
+    if (hit.e) throw hit.e;
+    return hit.v;
+  };
+}
+
+export function realNotes({ gh: rawGh, owners, home, limit = NEWEST } = {}) {
+  const gh = memoFiles(rawGh);
   const all = findProducts({ gh, ...(owners && { owners }), ...(home !== undefined && { home }) }).flatMap(repo => notesOf(repo, gh, limit));
   all.sort((a, b) => String(b.date).localeCompare(String(a.date)) || a.order - b.order);
   const items = [];
