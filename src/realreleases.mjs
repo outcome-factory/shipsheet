@@ -23,15 +23,16 @@ export const realOpens = url => {
 const short = repo => repo.split('/').at(-1);
 const parse = v => /^v?(\d+\.\d+\.\d+)$/.exec(String(v))?.[1] ?? null;
 
+const PRODUCT_QUERY = `query($owner: String!, $endCursor: String) { repositoryOwner(login: $owner) { repositories(first: 100, after: $endCursor, privacy: PUBLIC, isArchived: false) { nodes { nameWithOwner object(expression: "HEAD:${SETTINGS}") { id } } pageInfo { hasNextPage endCursor } } } }`;
+const PRODUCT_JQ = '.data.repositoryOwner.repositories.nodes[] | select(.object != null) | .nameWithOwner';
+
 // The products: public repositories of the owners that hold the settings file, and the repository that runs the job.
 export function findProducts({ gh, owners = OWNERS.length ? OWNERS : [HOME.split('/')[0]], home = HOME }) {
   const found = new Set(home ? [home] : []);
   for (const owner of owners) {
-    const repos = JSON.parse(gh(['repo', 'list', owner, '--visibility', 'public', '--no-archived', '--limit', '1000', '--json', 'nameWithOwner']));
-    for (const { nameWithOwner } of repos) {
-      if (found.has(nameWithOwner)) continue;
-      try { gh(['api', `repos/${nameWithOwner}/contents/${SETTINGS}`, '--jq', '.path']); found.add(nameWithOwner); } catch { /* no settings file: not a product */ }
-    }
+    // One paged query for the whole owner: a call for each repository spent the hourly GitHub rate limit.
+    const names = gh(['api', 'graphql', '--paginate', '-f', `query=${PRODUCT_QUERY}`, '-F', `owner=${owner}`, '--jq', PRODUCT_JQ]);
+    for (const name of names.split('\n').map(l => l.trim()).filter(Boolean)) found.add(name);
   }
   return [...found];
 }
