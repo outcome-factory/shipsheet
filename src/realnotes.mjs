@@ -95,8 +95,14 @@ export function memoFiles(gh) {
   };
 }
 
+// Each read of a repository is kept for an hour by `gh api --cache`, so the proof read again and again answers from disk and spends no rate limit.
+export const CACHE = '1h';
+export function cachedReads(gh) {
+  return a => (a[0] === 'api' && a[1] !== 'graphql' ? gh([...a, '--cache', CACHE]) : gh(a));
+}
+
 export function realNotes({ gh: rawGh, owners, home, limit = NEWEST } = {}) {
-  const gh = memoFiles(rawGh);
+  const gh = memoFiles(cachedReads(rawGh));
   const all = newestNotes(findProducts({ gh, ...(owners && { owners }), ...(home !== undefined && { home }) }), gh, limit);
   const items = [];
   for (const note of all.slice(0, limit)) {
