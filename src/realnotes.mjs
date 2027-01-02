@@ -22,24 +22,19 @@ export function fileAt(repo, path, ref, gh) {
 }
 
 // The notes of one product, newest release first: { repo, version, date, title, sentence, kind, picture, feed, tag }.
-// Most releases hold no notes, so it reads back page by page (the list grows 10, 20, 40 ... releases, each release read once)
-// until it holds `limit` notes or the releases run out, and never reads past MAX_RELEASES releases.
+// One call lists the newest MAX_RELEASES releases with their asset names (a call for each release spent the GitHub rate limit).
 export function notesOf(repo, gh, limit = NEWEST) {
   const out = [];
-  let seen = 0, size = NEWEST;
-  for (;;) {
-    size = Math.min(size, MAX_RELEASES);
-    const releases = JSON.parse(gh(['release', 'list', '--repo', repo, '--json', 'tagName,publishedAt', '--limit', String(size)])).slice(0, size);
-    for (const rel of releases.slice(seen)) readRelease(repo, rel, gh, out);
-    const more = releases.length >= size && size < MAX_RELEASES;
-    seen = releases.length;
-    if (out.length >= limit || !more) return out;
-    size *= 2;
+  const releases = JSON.parse(gh(['api', `repos/${repo}/releases?per_page=${MAX_RELEASES}`, '--jq', '[.[] | select(.draft | not) | {tagName: .tag_name, publishedAt: .published_at, assets: [.assets[].name]}]']));
+  for (const rel of releases) {
+    readRelease(repo, rel, gh, out);
+    if (out.length >= limit) break;
   }
+  return out;
 }
 
 function readRelease(repo, rel, gh, out) {
-  const assets = JSON.parse(gh(['release', 'view', rel.tagName, '--repo', repo, '--json', 'assets'])).assets.map(a => a.name);
+  const assets = rel.assets;
   if (!assets.includes('shipsheet.json')) return;
   const get = name => (assets.includes(name) ? JSON.parse(gh(['release', 'download', rel.tagName, '--repo', repo, '--pattern', name, '--output', '-'])) : null);
   const ship = get('shipsheet.json');
