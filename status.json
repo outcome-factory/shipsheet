@@ -1,5 +1,5 @@
 {
- "writtenAt": "2027-01-02T09:19:56.997Z",
+ "writtenAt": "2027-01-02T10:11:32.062Z",
  "lines": {
   "pastNotes": {
    "value": 51,
@@ -317,6 +317,14 @@
    "value": 0,
    "items": [
     {
+     "name": "shipsheet: 0.10.3",
+     "ok": true
+    },
+    {
+     "name": "swarmjanitor: 0.1.222",
+     "ok": true
+    },
+    {
      "name": "outcome-factory: 0.219.38",
      "ok": true
     },
@@ -346,14 +354,6 @@
     },
     {
      "name": "outcome-factory: 0.219.35",
-     "ok": true
-    },
-    {
-     "name": "outcome-factory: 0.219.34",
-     "ok": true
-    },
-    {
-     "name": "outcome-factory: 0.219.33",
      "ok": true
     }
    ]
