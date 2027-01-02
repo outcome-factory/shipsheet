@@ -195,3 +195,9 @@ test('the kept reads live in a folder that stays, not the temporary folder', () 
   assert.equal(defaultCacheDir({ XDG_CACHE_HOME: 'x' }, 'h'), join('x', 'shipsheet', 'real-notes'));
   assert.equal(defaultCacheDir({ SHIPSHEET_CACHE_DIR: 'y' }, 'h'), 'y');
 });
+
+test('realNotes: the feed of a release with no notes is not read', () => {
+  const repos = { 'outcome-factory/alpha': product({ releases: [{ tag: 'v1.0.0', date: '2027-01-01T00:00:00Z', ship: { version: '1.0.0', notes: [] }, feed: [] }] }) };
+  realNotes({ gh: fake(repos), owners: OWN, home: null });
+  assert.equal(repos['outcome-factory/alpha'].assetCalls, 1);
+});
