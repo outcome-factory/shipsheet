@@ -1,5 +1,5 @@
 {
- "writtenAt": "2027-01-02T13:58:50.353Z",
+ "writtenAt": "2027-01-02T18:02:28.892Z",
  "lines": {
   "pastNotes": {
    "value": 51,
@@ -317,43 +317,43 @@
    "value": 0,
    "items": [
     {
-     "name": "shipsheet: 0.10.15",
+     "name": "outcome-factory: 0.219.62",
      "ok": true
     },
     {
-     "name": "outcome-factory: 0.219.49",
+     "name": "outcome-factory: 0.219.61",
      "ok": true
     },
     {
-     "name": "shipsheet: 0.10.14",
+     "name": "outcome-factory: 0.219.60",
      "ok": true
     },
     {
-     "name": "shipsheet: 0.10.13",
+     "name": "outcome-factory: 0.219.59",
      "ok": true
     },
     {
-     "name": "shipsheet: 0.10.12",
+     "name": "outcome-factory: 0.219.58",
      "ok": true
     },
     {
-     "name": "swarmjanitor: 0.1.224",
+     "name": "outcome-factory: 0.219.57",
      "ok": true
     },
     {
-     "name": "outcome-factory: 0.219.48",
+     "name": "swarmjanitor: 0.1.227",
      "ok": true
     },
     {
-     "name": "shipsheet: 0.10.11",
+     "name": "outcome-factory: 0.219.56",
      "ok": true
     },
     {
-     "name": "outcome-factory: 0.219.47",
+     "name": "outcome-factory: 0.219.55",
      "ok": true
     },
     {
-     "name": "swarmjanitor: 0.1.223",
+     "name": "outcome-factory: 0.219.54",
      "ok": true
     }
    ]
