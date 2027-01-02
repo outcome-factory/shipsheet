@@ -22,10 +22,10 @@ export function fileAt(repo, path, ref, gh) {
 }
 
 // The notes of one product, newest release first: { repo, version, date, title, sentence, kind, picture, feed, tag }.
-// One call lists the newest MAX_RELEASES releases with their asset names (a call for each release spent the GitHub rate limit).
+// One call lists the newest MAX_RELEASES releases with their assets (a call for each release spent the GitHub rate limit).
 export function notesOf(repo, gh, limit = NEWEST) {
   const out = [];
-  const releases = JSON.parse(gh(['api', `repos/${repo}/releases?per_page=${MAX_RELEASES}`, '--jq', '[.[] | select(.draft | not) | {tagName: .tag_name, publishedAt: .published_at, assets: [.assets[].name]}]']));
+  const releases = JSON.parse(gh(['api', `repos/${repo}/releases?per_page=${MAX_RELEASES}`, '--jq', '[.[] | select(.draft | not) | {tagName: .tag_name, publishedAt: .published_at, assets: [.assets[] | {name, id}]}]']));
   for (const rel of releases) {
     readRelease(repo, rel, gh, out);
     if (out.length >= limit) break;
@@ -35,8 +35,9 @@ export function notesOf(repo, gh, limit = NEWEST) {
 
 function readRelease(repo, rel, gh, out) {
   const assets = rel.assets;
-  if (!assets.includes('shipsheet.json')) return;
-  const get = name => (assets.includes(name) ? JSON.parse(gh(['release', 'download', rel.tagName, '--repo', repo, '--pattern', name, '--output', '-'])) : null);
+  if (!assets.some(a => a.name === 'shipsheet.json')) return;
+  // One call for each asset, by its id: `gh release download` looked the release up first, which doubled the calls.
+  const get = name => { const a = assets.find(x => x.name === name); return a ? JSON.parse(gh(['api', `repos/${repo}/releases/assets/${a.id}`, '-H', 'Accept: application/octet-stream'])) : null; };
   const ship = get('shipsheet.json');
   const feed = get('notes.json')?.entries ?? [];
   for (const [i, n] of (ship?.notes ?? []).entries()) {

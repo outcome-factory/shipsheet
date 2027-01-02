@@ -13,7 +13,14 @@ function fake(repos) {
     if (a[0] === 'api' && /\/releases\?/.test(a[1])) {
       const r = repos[/^repos\/([^/]+\/[^/]+)\//.exec(a[1])[1]];
       r.listCalls = (r.listCalls ?? 0) + 1;
-      return JSON.stringify(r.releases.slice(0, 100).map(x => ({ tagName: x.tag, publishedAt: x.date, assets: [x.ship && 'shipsheet.json', x.feed && 'notes.json'].filter(Boolean) })));
+      return JSON.stringify(r.releases.slice(0, 100).map(x => ({ tagName: x.tag, publishedAt: x.date, assets: [x.ship && 'shipsheet.json', x.feed && 'notes.json'].filter(Boolean).map(name => ({ name, id: `${x.tag}|${name}` })) })));
+    }
+    if (a[0] === 'api' && /\/releases\/assets\//.test(a[1])) {
+      const r = repos[/^repos\/([^/]+\/[^/]+)\//.exec(a[1])[1]];
+      r.assetCalls = (r.assetCalls ?? 0) + 1;
+      const [tag, name] = a[1].split('/assets/')[1].split('|');
+      const rel = r.releases.find(x => x.tag === tag);
+      return JSON.stringify(name === 'shipsheet.json' ? rel.ship : { entries: rel.feed });
     }
     if (a[0] === 'api') {
       const file = /contents\/([^?]+)/.exec(a[1])[1];
@@ -22,10 +29,7 @@ function fake(repos) {
       if (r.files?.[file] == null) throw notFound();
       return r.files[file];
     }
-    if (a[1] === 'view' || a[1] === 'list') throw new Error('one call per product reads the releases');
-    const r = repos[a[a.indexOf('--repo') + 1]];
-    const rel = r.releases.find(x => x.tag === a[2]);
-    return JSON.stringify(a[a.indexOf('--pattern') + 1] === 'shipsheet.json' ? rel.ship : { entries: rel.feed });
+    throw new Error(`unexpected call: ${a.join(' ')}`);
   };
 }
 
@@ -139,4 +143,11 @@ test('realNotes: one product with many notes reads its settings file once', () =
   const r = realNotes({ gh, owners: OWN, home: null });
   assert.equal(r.items.length, 5);
   assert.equal(settingsReads, 1);
+});
+
+test('realNotes: one call reads each release file, with no release lookup first', () => {
+  const repos = { 'outcome-factory/alpha': product() };
+  const r = realNotes({ gh: fake(repos), owners: OWN, home: null });
+  assert.equal(r.value, 0);
+  assert.equal(repos['outcome-factory/alpha'].assetCalls, 2);
 });
