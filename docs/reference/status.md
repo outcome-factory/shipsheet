@@ -23,3 +23,13 @@ The release workflow calls the status workflow as its last job, because a releas
 ## The readme line
 
 The status job runs `readmerlin check --pages` from a pinned checkout, and `src/readme.mjs` turns its result into the line. An item is one Readmerlin check by its rule id: `ok` when no page failed it. `value` is the number of checks that failed. A check that did not run is left out of the items, and the line lists it under `notRun` with the reason. When the check itself cannot run, the line has `value` 0, no items and an `error`.
+
+## Reading the published numbers
+
+Read `status.json` from its raw address, never with `gh api`. The raw address spends none of the GitHub API rate limit, so a proof that reads it again and again keeps working when the limit is spent:
+
+```
+https://raw.githubusercontent.com/outcome-factory/shipsheet/status/status.json
+```
+
+Select `lines.<name>.value`, for example `lines.realNotes.value`. A line that GitHub refused for its rate limit keeps its last published answer and carries a `stale` field with the reason.
