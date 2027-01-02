@@ -21,14 +21,23 @@ export function fileAt(repo, path, ref, gh) {
   try { return gh(['api', `repos/${repo}/contents/${path}?ref=${ref}`, ...RAW]); } catch (e) { if (missing(e)) return null; throw e; }
 }
 
-// The notes of one product, newest release first: { repo, version, date, title, sentence, kind, picture, feed, tag }.
-// One call lists the newest MAX_RELEASES releases with their assets (a call for each release spent the GitHub rate limit).
-export function notesOf(repo, gh, limit = NEWEST) {
-  const out = [];
+// The releases of one product that carry notes, newest first. One call lists the newest MAX_RELEASES releases with their assets (a call for each release spent the GitHub rate limit).
+export function releasesOf(repo, gh) {
   const releases = JSON.parse(gh(['api', `repos/${repo}/releases?per_page=${MAX_RELEASES}`, '--jq', '[.[] | select(.draft | not) | {tagName: .tag_name, publishedAt: .published_at, assets: [.assets[] | {name, id}]}]']));
-  for (const rel of releases) {
+  return releases.filter(r => r.assets.some(a => a.name === 'shipsheet.json')).map(rel => ({ repo, rel }));
+}
+
+// The newest notes of all products: { repo, version, date, title, sentence, kind, picture, feed, tag }.
+// The release files are read only for the newest releases of all products together, so a run costs about 2 calls for each of the newest 10 notes, whatever the number of products.
+export function newestNotes(repos, gh, limit = NEWEST) {
+  const all = repos.flatMap(repo => releasesOf(repo, gh));
+  all.sort((a, b) => String(b.rel.publishedAt).localeCompare(String(a.rel.publishedAt)));
+  const out = [];
+  for (const { repo, rel } of all) {
+    // A release older than the newest `limit` notes already read cannot change the newest `limit`.
+    if (out.length >= limit && String(rel.publishedAt) < String(out[limit - 1].date)) break;
     readRelease(repo, rel, gh, out);
-    if (out.length >= limit) break;
+    out.sort((a, b) => String(b.date).localeCompare(String(a.date)) || a.order - b.order);
   }
   return out;
 }
@@ -88,8 +97,7 @@ export function memoFiles(gh) {
 
 export function realNotes({ gh: rawGh, owners, home, limit = NEWEST } = {}) {
   const gh = memoFiles(rawGh);
-  const all = findProducts({ gh, ...(owners && { owners }), ...(home !== undefined && { home }) }).flatMap(repo => notesOf(repo, gh, limit));
-  all.sort((a, b) => String(b.date).localeCompare(String(a.date)) || a.order - b.order);
+  const all = newestNotes(findProducts({ gh, ...(owners && { owners }), ...(home !== undefined && { home }) }), gh, limit);
   const items = [];
   for (const note of all.slice(0, limit)) {
     let broken;
